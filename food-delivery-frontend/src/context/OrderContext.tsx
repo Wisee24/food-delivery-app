@@ -1,9 +1,9 @@
+import { OrderContext } from './useOrder';
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,70 +17,72 @@ import {
 import {
   groupOrderDishes,
   type DisplayOrderDto,
-  type GroupedOrderItem,
 } from '../types/api';
-import { useAuth } from './AuthContext';
-
-interface OrderContextValue {
-  order: DisplayOrderDto | null;
-  lastFinishedOrder: DisplayOrderDto | null;
-  groupedItems: GroupedOrderItem[];
-  totalCount: number;
-  totalPrice: number;
-  isOrderLoading: boolean;
-  isMutatingOrder: boolean;
-  orderError: string | null;
-  refreshOrder: () => Promise<void>;
-  addToOrder: (dishId: number) => Promise<DisplayOrderDto>;
-  removeFromOrder: (dishId: number) => Promise<DisplayOrderDto>;
-  confirmOrder: () => Promise<DisplayOrderDto>;
-  cancelOrder: () => Promise<DisplayOrderDto>;
-  clearFinishedOrder: () => void;
-}
-
-const OrderContext = createContext<OrderContextValue | null>(null);
+import { useAuth } from './useAuth';
 
 export function OrderProvider({ children }: { children: ReactNode }) {
   const { user, token } = useAuth();
+  const session = user && token ? user.username : null;
+  return (
+    <SessionOrder key={session} active={!!session}>
+      {children}
+    </SessionOrder>
+  );
+}
+
+function SessionOrder({ active, children }: { active: boolean; children: ReactNode }) {
+  const pendingRead = useRef<AbortController | null>(null);
   const [order, setOrder] = useState<DisplayOrderDto | null>(null);
   const [lastFinishedOrder, setLastFinishedOrder] =
     useState<DisplayOrderDto | null>(null);
-  const [isOrderLoading, setIsOrderLoading] = useState(false);
+  const [isOrderLoading, setIsOrderLoading] = useState(active);
   const [isMutatingOrder, setIsMutatingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
 
-  const refreshOrder = useCallback(async () => {
-    if (!token || !user) {
-      setOrder(null);
-      return;
-    }
-    setIsOrderLoading(true);
-    setOrderError(null);
-    try {
-      const pending = await fetchPendingOrder();
-      setOrder(pending);
-    } catch (err) {
-      setOrderError(
-        err instanceof Error ? err.message : 'Could not load pending order.',
-      );
-    } finally {
-      setIsOrderLoading(false);
-    }
-  }, [token, user]);
+  const loadOrder = useCallback(async () => {
+    if (!active) return;
+    pendingRead.current?.abort();
+    const controller = new AbortController();
+    pendingRead.current = controller;
+    await fetchPendingOrder(controller.signal)
+      .then((pending) => {
+        if (!controller.signal.aborted) setOrder(pending);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setOrderError(err instanceof Error ? err.message : 'Could not load pending order.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          pendingRead.current = null;
+          setIsOrderLoading(false);
+        }
+      });
+  }, [active]);
 
   useEffect(() => {
-    if (!token || !user) {
-      setOrder(null);
-      setLastFinishedOrder(null);
-      setOrderError(null);
-      return;
-    }
-    void refreshOrder();
-  }, [token, user, refreshOrder]);
+    void loadOrder();
+    return () => pendingRead.current?.abort();
+  }, [loadOrder]);
 
-  const addToOrder = useCallback(async (dishId: number) => {
+  const refreshOrder = useCallback(async () => {
+    if (!active) return;
+    setOrderError(null);
+    setIsOrderLoading(true);
+    await loadOrder();
+  }, [active, loadOrder]);
+
+  // A delayed GET must never replace the result of a newer mutation.
+  const beginMutation = useCallback(() => {
+    pendingRead.current?.abort();
+    setIsOrderLoading(false);
     setIsMutatingOrder(true);
     setOrderError(null);
+  }, []);
+
+  const addToOrder = useCallback(async (dishId: number) => {
+    beginMutation();
     try {
       const updated = await addDishToOrder(dishId);
       setOrder(updated);
@@ -94,11 +96,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsMutatingOrder(false);
     }
-  }, []);
+  }, [beginMutation]);
 
   const removeFromOrder = useCallback(async (dishId: number) => {
-    setIsMutatingOrder(true);
-    setOrderError(null);
+    beginMutation();
     try {
       const updated = await removeDishFromOrder(dishId);
       setOrder(updated);
@@ -113,11 +114,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsMutatingOrder(false);
     }
-  }, []);
+  }, [beginMutation]);
 
   const confirmOrder = useCallback(async () => {
-    setIsMutatingOrder(true);
-    setOrderError(null);
+    beginMutation();
     try {
       const finalized = await confirmPendingOrder();
       setLastFinishedOrder(finalized);
@@ -131,11 +131,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsMutatingOrder(false);
     }
-  }, []);
+  }, [beginMutation]);
 
   const cancelOrder = useCallback(async () => {
-    setIsMutatingOrder(true);
-    setOrderError(null);
+    beginMutation();
     try {
       const finalized = await cancelPendingOrder();
       setLastFinishedOrder(finalized);
@@ -149,7 +148,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsMutatingOrder(false);
     }
-  }, []);
+  }, [beginMutation]);
 
   const clearFinishedOrder = useCallback(() => {
     setLastFinishedOrder(null);
@@ -182,12 +181,4 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       {children}
     </OrderContext.Provider>
   );
-}
-
-export function useOrder(): OrderContextValue {
-  const ctx = useContext(OrderContext);
-  if (!ctx) {
-    throw new Error('useOrder must be used within an OrderProvider');
-  }
-  return ctx;
 }

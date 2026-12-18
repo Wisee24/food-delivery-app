@@ -11,26 +11,23 @@ interface DishDetailsDialogProps {
   isMutatingOrder: boolean;
 }
 
-export function DishDetailsDialog({
+export function DishDetailsDialog(props: DishDetailsDialogProps) {
+  if (props.dishId === null) return null;
+  return <DishDetails key={props.dishId} {...props} dishId={props.dishId} />;
+}
+
+function DishDetails({
   dishId,
   onClose,
   onAddToOrder,
   isMutatingOrder,
-}: DishDetailsDialogProps) {
+}: DishDetailsDialogProps & { dishId: number }) {
   const [details, setDetails] = useState<DisplayDishDetailsDto | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (dishId === null) {
-      setDetails(null);
-      setError(null);
-      return;
-    }
-
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
 
     fetchDishDetails(dishId, controller.signal)
       .then((data) => {
@@ -43,7 +40,7 @@ export function DishDetailsDialog({
         );
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
@@ -53,7 +50,7 @@ export function DishDetailsDialog({
 
   return (
     <ModalDialog
-      open={dishId !== null}
+      open
       title={details ? details.name : 'Dish Details'}
       onClose={onClose}
     >
@@ -104,8 +101,12 @@ export function DishDetailsDialog({
               className="btn btn-primary"
               disabled={details.quantity <= 0 || isMutatingOrder}
               onClick={async () => {
-                await onAddToOrder(details.id);
-                onClose();
+                try {
+                  await onAddToOrder(details.id);
+                  onClose();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Could not add dish.');
+                }
               }}
             >
               {details.quantity > 0 ? 'Add to Order' : 'Out of Stock'}

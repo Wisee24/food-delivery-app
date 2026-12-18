@@ -65,12 +65,17 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public Optional<Order> cancel(String username) {
         Optional<Order> order = findPending(username);
         if (order.isPresent() && order.get().getDishes().isEmpty())
             throw new EmptyOrderException();
         return order
                 .map(o -> {
+                    for (Dish dish : o.getDishes()) {
+                        dish.increaseQuantity();
+                        dishRepository.save(dish);
+                    }
                     o.cancel();
                     return orderRepository.save(o);
                 });

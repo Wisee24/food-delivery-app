@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   createDish,
   createRestaurant,
@@ -52,33 +52,25 @@ export function ManagePage() {
   const [deletingDish, setDeletingDish] = useState<DisplayDishDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadAll = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [restList, dishList] = await Promise.all([
-        fetchRestaurants(signal),
-        fetchDishes(signal),
-      ]);
-      setRestaurants(restList);
-      setDishes(dishList);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setError(
-        err instanceof Error ? err.message : 'Unable to load catalog data.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     const controller = new AbortController();
-    void loadAll(controller.signal);
-    return () => {
-      controller.abort();
-    };
-  }, [loadAll]);
+    const { signal } = controller;
+    Promise.all([fetchRestaurants(signal), fetchDishes(signal)])
+      .then(([restList, dishList]) => {
+        if (signal.aborted) return;
+        setRestaurants(restList);
+        setDishes(dishList);
+      })
+      .catch((err) => {
+        if (!signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Unable to load catalog data.');
+        }
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   const openCreateRestaurant = () => {
     setEditingRestaurant(null);

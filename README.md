@@ -1,5 +1,5 @@
 # Food Delivery Spring Boot Application
-## Backend REST API & Software Testing Project (`food-delivery-backend`)
+## Spring Boot API, React client and testing project
 
 This project is a RESTful API built with Java 21 and Spring Boot 3.3.3 for a food delivery platform, alongside a complete Software Testing & QA deliverables suite (SRS, Test Plan, Test Specification, Black-Box Test Cases, Unit Test Cases, JUnit 5 + Mockito & MockMvc tests, JaCoCo Coverage, Defect List, Test Report, and Mid-Term Report).
 
@@ -33,7 +33,7 @@ This project is a RESTful API built with Java 21 and Spring Boot 3.3.3 for a foo
 * Java Development Kit (JDK) 21
 * Maven (or included Maven Wrapper `mvnw` / `mvnw.cmd`)
 
-### Running the Application
+### Running the backend
 
 ```bash
 cd food-delivery-backend
@@ -43,17 +43,37 @@ cd food-delivery-backend
 On Windows PowerShell:
 
 ```powershell
-cd food-delivery-backend
+Set-Location food-delivery-backend
 .\mvnw.cmd spring-boot:run
 ```
 
 The application starts on `http://localhost:8080` with an in-memory H2 database seeded with demo data (3 users: `customer`, `owner`, `admin`; 10 restaurants; 20 dishes). No external database setup is required.
 
-### Running the Tests & Coverage Report
+### Running the web app
+
+With the backend running, open a second PowerShell terminal at the repository root. Use Node.js and npm.
 
 ```powershell
-cd food-delivery-backend
-.\mvnw.cmd test
+Set-Location food-delivery-frontend
+npm ci
+npm run dev
+```
+
+Open [the web app](http://localhost:3000). The default API address is `http://localhost:8080`. Restarting the backend resets the in-memory demo data.
+
+### Checking the order workflow
+
+1. Start with an empty order and a dish with at least two portions. Note its stock.
+2. Add it twice. Verify the order shows two portions. Cancel and reload Dishes. Stock should return to its starting value.
+3. Add one portion and open the same order in two tabs. Remove the item in the first tab, then click Remove in the second without refreshing it. Reload Dishes. Stock should equal the starting value again.
+
+See [frontend checks](food-delivery-frontend/README.md) and [backend test results](food-delivery-backend/docs/TestReport.md) for the automated evidence and remaining gaps.
+
+### Running the backend tests and coverage report
+
+```powershell
+Set-Location food-delivery-backend
+.\mvnw.cmd clean test
 ```
 
 This runs the full JUnit 5 + Mockito unit test suite and MockMvc API integration test suite, and generates a JaCoCo coverage report at `target/site/jacoco/index.html`.

@@ -1,8 +1,10 @@
 # Defect List — Food Delivery Backend
 
+> **Backend baseline, 18 December 2026.** The subsequent [browser run](./Lab4_Browser_Evidence.pdf) added DEF-13 (High, open). The current [system log](./Lab4_System_Test_Defect_Log.xlsx) and [unit log](./Lab4_Unit_Test_Defect_Log.xlsx) contain 13 entries in total, 12 open. The separate 12 UI designs have 11 Pass and 1 Partial.
+
 - **Project:** Food Delivery App — `food-delivery-backend` (Spring Boot 3.3.3, Java 21)
 - **Team:** Group 8
-- **Date:** November 19, 2026 (documentation review and 111-test rerun; original execution baseline November 13)
+- **Date:** December 18, 2026 (cancellation restoration change and 111-test rerun; original execution baseline November 13)
 - **Method:** Static code inspection of `src/main/java/mk/ukim/finki/fooddeliverybackend/**`, JUnit 5 + Mockito unit testing, and MockMvc API integration testing. Each entry identifies a source-confirmed defect, implementation limitation or design observation; only the named tests provide dynamic evidence. No exploit, concurrency or default-profile seeding run is implied.
 - **Related documents:** [TestReport.md](./TestReport.md), [TestSpecification.md](./TestSpecification.md), [TestCases.md](./TestCases.md), [UnitTestCases.md](./UnitTestCases.md)
 
@@ -10,9 +12,9 @@
 
 | ID | Severity | Module | Description | Steps to Reproduce | Expected vs Actual | Status / evidence |
 |----|----------|--------|-------------|--------------------|--------------------|--------|
-| DEF-01 | High | Dish / Order | `DishServiceImpl.removeFromOrder` increments dish quantity and saves even if the dish was never in the order — no membership check; `order.getDishes().remove(dish)` returns false while stock is already inflated | Call `POST /api/dishes/{id}/remove-from-order` for a dish not in the customer's pending order | Expected: error or no state change. Actual: 200 OK, dish quantity +1, order unchanged | Open (characterized in `DishServiceImplTest`, `OrderApiTest`) |
+| DEF-01 | High | Dish / Order | Removing an absent dish previously inflated stock | Remove a valid dish missing from the pending order | Expected unchanged stock. Previously 5 → 6. Retest returned HTTP 200 with an empty order and stock 5. | Closed 18 December 2026 (UT-30, TC-37) |
 | DEF-02 | Medium | Exception Handling | Domain exceptions (`RestaurantNotFoundException`, `DishNotFoundException`, `DishOutOfStockException`, `EmptyOrderException`, `UsernameAlreadyExistsException`, `IncorrectPasswordException`) lack a `@RestControllerAdvice` handler, propagating as HTTP 500 instead of 400/401/404/409 | Trigger any domain exception via REST API (e.g., `POST /api/dishes/add` with `restaurantId=999999`, or duplicate register, or wrong password) | Expected: structured 4xx status. Actual: unhandled `ServletException` / HTTP 500 | Open (characterized in `UserApiTest`, `RestaurantDishApiTest`, `OrderApiTest`) |
-| DEF-03 | Medium | Order | `OrderServiceImpl.findOrCreatePending` resolves the user via `userRepository.findByUsername`, then calls `findPending(username)` which executes the same lookup again — redundant DB call | Call `GET /api/orders/pending` (or add/remove-to-order) with SQL logging enabled | Expected: one user lookup. Actual: two identical `findByUsername` queries per request | Open |
+| DEF-03 | Medium | Order | `OrderServiceImpl.findOrCreatePending` resolves the user via `userRepository.findByUsername`, then calls `findPending(username)` which executes the same lookup again — redundant DB call | Call `GET /api/orders/pending` (or add/remove-to-order) with SQL logging enabled | Expected: one user lookup. Inspection: two repository calls. SQL execution counts were not measured | Open |
 | DEF-04 | Low | Security / Config | `JwtSecurityWebConfig.corsConfigurationSource` hard-codes `"http://localhost:3000"` instead of externalizing allowed origins; order-mutating endpoints rely solely on URL matchers without `@PreAuthorize` | Inspect `corsConfigurationSource()` in `JwtSecurityWebConfig.java` | Expected: configurable allowed origins. Actual: hard-coded single origin | Open |
 | DEF-05 | Low | User / Auth | `User` entity `UserDetails` methods (`isAccountNonExpired`, `isAccountNonLocked`, `isCredentialsNonExpired`, `isEnabled`) delegate to `UserDetails.super.*` and always return `true` | Inspect `model/domain/User.java` lines 57–75 | Expected: persisted lifecycle flags. Actual: all accounts permanently enabled/unlocked | Open |
 | DEF-06 | Medium | Security / JWT | JWT HMAC signing key hard-coded in source (`JwtConstants.SECRET_KEY`) and token expiration fixed at 10 days (`864000000L` ms) with no revocation | Read `constants/JwtConstants.java`; sign a token with the committed key | Expected: externalized secret, short-lived tokens. Actual: secret in VCS, 10-day tokens | Open |
@@ -21,18 +23,19 @@
 | DEF-09 | Medium | Security / Auth | No custom `AuthenticationEntryPoint` configured in `JwtSecurityWebConfig`; unauthenticated requests and `UsernameNotFoundException` on login return HTTP 403 Forbidden instead of HTTP 401 Unauthorized | Send `GET /api/user/me` or `GET /api/orders/pending` without `Authorization` header | Expected: 401 Unauthorized. Actual: 403 Forbidden | Open (characterized in `UserApiTest`, `OrderApiTest`) |
 | DEF-10 | Medium | Validation / DTOs | Request DTOs (`RegisterUserRequestDto`, `CreateRestaurantDto`, `CreateDishDto`) lack Bean Validation (`@Valid`, `@NotBlank`, `@Positive`); missing password causes `IllegalArgumentException` (500) and empty restaurant names are persisted | `POST /api/user/register` with `{"username":"nofields"}` or `POST /api/restaurants/add` with `{"name":""}` | Expected: 400 Bad Request. Actual: 500 on null password; 200 persisted on empty name | Open (null-password behavior characterized in `UserApiTest`; empty-name persistence source-inspected, no direct API case) |
 | DEF-11 | Medium | Domain Model / JPA | Bidirectional Lombok `@Data` on `Dish` (`@ManyToOne Restaurant`) and `Restaurant` (`@OneToMany List<Dish>`) generates cyclic `equals`/`hashCode`/`toString`, causing `StackOverflowError` on populated graphs | Call `toString()` or `hashCode()` on a `Restaurant` whose `dishes` list contains a `Dish` referencing that `Restaurant` | Expected: safe `equals`/`hashCode`/`toString`. Actual: infinite recursion (`StackOverflowError`) | Open |
-| DEF-12 | Low | Code Quality | `OrderServiceImpl` injects unused `DishRepository` (and unused `Transactional` import); `JwtHelper.buildToken` ignores its `expiration` parameter and hardcodes `JwtConstants.EXPIRATION_TIME`; `RestaurantController` and `DishController` (`edit`/`delete`) lack `@PreAuthorize` defense-in-depth | Inspect `OrderServiceImpl.java`, `JwtHelper.java`, `RestaurantController.java`, `DishController.java` | Expected: clean dependencies, honored parameters, consistent method security | Open |
+| DEF-12 | Low | Code Quality | `JwtHelper.buildToken` ignores its `expiration` parameter and hardcodes `JwtConstants.EXPIRATION_TIME`; `RestaurantController` and `DishController` (`edit`/`delete`) lack `@PreAuthorize` defense-in-depth | Inspect `OrderServiceImpl.java`, `JwtHelper.java`, `RestaurantController.java`, `DishController.java` | Expected: clean dependencies, honored parameters, consistent method security | Open |
 
-**Register distribution:** 1 High, 7 Medium, 4 Low (**12 open findings**, retaining DEF-01–DEF-12). This includes the Low design observation DEF-07; it is not counted as a failed SRS requirement. All findings remain unresolved as of November 19, 2026. DEF-03/04/05/06/11/12 have source-inspection evidence; DEF-01/02/08/09/10 have dynamic evidence for the named paths, and DEF-07 has a representation characterization.
+**Register distribution:** 1 High, 7 Medium, 4 Low (**11 open findings**, retaining DEF-01–DEF-12). This includes the Low design observation DEF-07; it is not counted as a failed SRS requirement. DEF-01 is closed. The other 11 findings remain open. DEF-03/04/05/06/11/12 have source-inspection evidence; DEF-01/02/08/09/10 have dynamic evidence for the named paths, and DEF-07 has a representation characterization.
 
 Suggested HTTP 500 descriptions refer to the normal deployed-server consequence of an unhandled exception. MockMvc tests for those paths assert a `ServletException` and root cause, not a rendered HTTP 500 response. Reproduction steps without a named execution are instructions, not proof that the request or exploit was run.
 
 ## 2. Key Defect Details
 
-### DEF-01 — `removeFromOrder` increases quantity even when dish is not in the order (High)
-- **File:** `src/main/java/mk/ukim/finki/fooddeliverybackend/service/domain/impl/DishServiceImpl.java` (lines 70–76)
-- **Root Cause:** `dish.increaseQuantity()` and `dishRepository.save(dish)` execute unconditionally before `order.getDishes().remove(dish)`. Because `DishApplicationServiceImpl.removeFromOrder` is `@Transactional`, the inflated stock count commits even when `remove(dish)` returns `false`.
-- **Recommendation:** Check `if (!order.getDishes().remove(dish))` (or throw a domain exception) before incrementing stock.
+### DEF-01 — Stock increased on removal of an absent dish (High, closed)
+
+The old implementation increased stock before checking whether the list contained the dish. Now `DishServiceImpl.removeFromOrder` returns immediately when removal fails. An actual removal still restores one unit.
+
+UT-30 checks that stock stays at four and neither repository saves. TC-37 independently checks the response and reloads the dish from the database to verify that stock stays at five.
 
 ### DEF-02 — Unhandled domain exceptions return HTTP 500 (Medium)
 - **Files:** `web/exception/JwtExceptionHandler.java` (handles JWT exceptions only); `service/domain/impl/*`, `service/application/impl/*`
@@ -59,7 +62,7 @@ Suggested HTTP 500 descriptions refer to the normal deployed-server consequence 
 
 ## 3. Open Product Decisions and Verification Gaps
 
-- **Cancellation restocking:** FR-23 requires a status transition, not a stock policy. `OrderServiceImpl.cancel` changes the status without restoring stock; the companion frontend promises restoration. Resolve the policy before adding a requirement or counting this mismatch as a backend SRS failure. Existing cancellation tests do not assert stock.
+- **Cancellation stock restoration:** FR-23 now requires a canceled non-empty pending order to return each dish occurrence to stock. The backend restores stock and changes the status in one transaction; UT-39 and TC-43 cover duplicate occurrences. Other cancellation permutations and concurrent integrity are not exhaustively tested.
 - **Referenced deletion:** The intended behavior when deleting a restaurant with dishes, or a dish referenced by orders, is not specified or directly tested. Existing deletion tests use suitable deletable fixtures.
 - **Concurrency:** Sequential tests do not establish stock safety or unique pending-order creation across concurrent requests. This is an unverified NFR-02/NFR-06 target, not a reproduced concurrency defect.
 - **Lifecycle/configuration observations:** DEF-03 (redundant lookup), DEF-04 (hard-coded CORS), DEF-05 (unsupported account lifecycle) and DEF-12 (code quality/defense in depth) are inspection findings; no performance loss, account-administration feature or standalone exploit test is claimed.

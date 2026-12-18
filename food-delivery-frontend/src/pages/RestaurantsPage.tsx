@@ -11,8 +11,6 @@ export function RestaurantsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
 
     fetchRestaurants(controller.signal)
       .then((data) => {
@@ -25,7 +23,7 @@ export function RestaurantsPage() {
         );
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { fetchDishes, fetchRestaurantById } from '../api/endpoints';
 import { DishDetailsDialog } from '../components/DishDetailsDialog';
-import { useOrder } from '../context/OrderContext';
+import { useOrder } from '../context/useOrder';
 import {
   formatCurrency,
   type DisplayDishDto,
@@ -12,6 +12,11 @@ import {
 export function RestaurantDetailPage() {
   const { id } = useParams();
   const restaurantId = Number(id);
+  if (!Number.isFinite(restaurantId)) return <p role="alert">Invalid restaurant ID.</p>;
+  return <RestaurantMenu key={restaurantId} restaurantId={restaurantId} />;
+}
+
+function RestaurantMenu({ restaurantId }: { restaurantId: number }) {
   const { addToOrder, isMutatingOrder } = useOrder();
 
   const [restaurant, setRestaurant] = useState<DisplayRestaurantDto | null>(
@@ -24,15 +29,6 @@ export function RestaurantDetailPage() {
   const [selectedDishId, setSelectedDishId] = useState<number | null>(null);
 
   const loadData = useCallback((signal?: AbortSignal) => {
-    if (!Number.isFinite(restaurantId)) {
-      setError('Invalid restaurant ID.');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
     Promise.all([
       fetchRestaurantById(restaurantId, signal),
       fetchDishes(signal),
@@ -50,7 +46,7 @@ export function RestaurantDetailPage() {
         );
       })
       .finally(() => {
-        setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       });
   }, [restaurantId]);
 

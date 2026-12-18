@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useOrder } from '../context/OrderContext';
+import { useAuth } from '../context/useAuth';
+import { useOrder } from '../context/useOrder';
 import { formatRoleLabel, hasRole } from '../types/api';
 
 export function Navbar() {

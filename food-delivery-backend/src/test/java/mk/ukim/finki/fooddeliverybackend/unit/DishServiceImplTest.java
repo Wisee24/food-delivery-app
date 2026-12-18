@@ -191,16 +191,15 @@ class DishServiceImplTest {
     }
 
     @Test
-    void removeFromOrder_whenDishNotInOrder_currentlyStillIncrementsQuantity_DEF01() {
+    void removeFromOrder_whenDishNotInOrder_leavesStockUnchanged_DEF01() {
         Dish dish = new Dish("Pizza", "Cheese", 10.0, 4, null);
         Order order = new Order(user());
-        when(dishRepository.save(dish)).thenReturn(dish);
-        when(orderRepository.save(order)).thenReturn(order);
 
         Order result = dishService.removeFromOrder(dish, order);
 
-        // Characterization of DEF-01: quantity is incremented even when dish was never in the order
-        assertThat(dish.getQuantity()).isEqualTo(5);
+        verify(dishRepository, never()).save(any());
+        verify(orderRepository, never()).save(any());
+        assertThat(dish.getQuantity()).isEqualTo(4);
         assertThat(result.getDishes()).isEmpty();
     }
 }

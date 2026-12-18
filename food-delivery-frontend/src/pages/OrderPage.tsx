@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ModalDialog } from '../components/ModalDialog';
-import { useOrder } from '../context/OrderContext';
+import { useOrder } from '../context/useOrder';
 import { formatCurrency } from '../types/api';
 
 type PendingAction = 'confirm' | 'cancel' | null;
@@ -25,13 +25,22 @@ export function OrderPage() {
 
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
+  // OrderContext displays request errors and retains the order for retry.
+  const runOrderAction = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch {
+      // The alert below uses orderError from the provider.
+    }
+  };
+
   const handleConfirmAction = async () => {
     const action = pendingAction;
     setPendingAction(null);
     if (action === 'confirm') {
-      await confirmOrder();
+      await runOrderAction(confirmOrder);
     } else if (action === 'cancel') {
-      await cancelOrder();
+      await runOrderAction(cancelOrder);
     }
   };
 
@@ -73,6 +82,7 @@ export function OrderPage() {
             <strong>{lastFinishedOrder.status}</strong> (
             {lastFinishedOrder.dishes.length} item
             {lastFinishedOrder.dishes.length === 1 ? '' : 's'}).
+            {lastFinishedOrder.status === 'CANCELED' && ' All items were returned to stock.'}
           </span>
           <button
             type="button"
@@ -135,7 +145,7 @@ export function OrderPage() {
                         type="button"
                         className="btn btn-danger btn-sm"
                         disabled={isMutatingOrder}
-                        onClick={() => void removeFromOrder(dish.id)}
+                        onClick={() => void runOrderAction(() => removeFromOrder(dish.id))}
                       >
                         Remove
                       </button>
@@ -189,7 +199,7 @@ export function OrderPage() {
         <p className="card-description">
           {pendingAction === 'confirm'
             ? `You are about to confirm ${totalCount} item${totalCount === 1 ? '' : 's'} for ${formatCurrency(totalPrice)}.`
-            : 'Canceling will discard this pending order and restore dish stock.'}
+            : 'Canceling returns every item to stock, including repeated dishes.'}
         </p>
         <div className="dialog-actions">
           <button

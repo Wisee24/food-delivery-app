@@ -7,9 +7,9 @@
 | **Prepared by** | Group 8 |
 | **Application under test** | `food-delivery-backend` (Spring Boot 3.3.3, Java) |
 | **Base package** | `mk.ukim.finki.fooddeliverybackend` |
-| **Document version** | 1.1 |
-| **Revision date** | 2026-11-19 |
-| **Status** | Reviewed backend testing baseline; known deviations remain open |
+| **Document version** | 1.2 |
+| **Revision date** | 2026-12-18 |
+| **Status** | Updated cancellation stock-restoration acceptance requirement |
 
 ---
 
@@ -46,7 +46,7 @@ Requirements below state intended behavior. Current implementation deviations ar
 | PENDING | Order state: dishes are being collected, not yet finalized |
 | CONFIRMED | Order state: customer finalized the order successfully |
 | CANCELED | Order state: customer canceled the order |
-| Dish quantity | Available stock count for a dish; decremented when added to an order, incremented when removed |
+| Dish quantity | Available stock count for a dish; decremented when added to an order, incremented when removed or when a pending order is canceled |
 | PK | Primary key (`User.username`) |
 | REST | Representational State Transfer API style |
 
@@ -76,7 +76,7 @@ The remainder of this document is organized as follows: Section 2 gives an overa
 - **Account management**: register (creates `ROLE_CUSTOMER` user), login (returns JWT), retrieve user by username, retrieve the currently authenticated user.
 - **Restaurant catalog**: list restaurants and view restaurant summary metadata; dishes are retrieved through the separate dish endpoints. Owners may add, edit, and delete restaurant records.
 - **Dish catalog**: list dishes, view a dish and its details; owners may add, edit, and delete dishes.
-- **Ordering**: customers add dishes to a pending order (decrementing stock), remove dishes (incrementing stock), then confirm or cancel the pending order.
+- **Ordering**: customers add dishes to a pending order (decrementing stock), remove dishes (incrementing stock), then confirm or cancel the pending order. Canceling a non-empty pending order returns each dish occurrence to stock.
 - **Stock enforcement**: a dish with `quantity <= 0` cannot be added to an order.
 - **Demo data seeding**: outside the `test` profile, the database is pre-populated with 3 users (username/password pairs `customer/customer`, `owner/owner`, `admin/admin`), 10 restaurants, and 20 dishes.
 
@@ -194,7 +194,7 @@ Priority scale: **High** = core system behavior; **Medium** = important supporti
 - **Priority**: High
 
 ### FR-21 — Remove Dish from Order
-- **Description**: `POST /api/dishes/{id}/remove-from-order` (ROLE_CUSTOMER or higher) removes one occurrence of a dish actually present in the pending order and restores one stock unit. If a valid dish is absent from the order, reject the request or leave stock unchanged (`DEF-01` is the current violation). A nonexistent dish must return HTTP 404 (`DEF-02` is the current mapping deviation).
+- **Description**: `POST /api/dishes/{id}/remove-from-order` (ROLE_CUSTOMER or higher) removes one occurrence of a dish actually present in the pending order and restores one stock unit. If a valid dish is absent from the order, reject the request or leave stock unchanged (DEF-01 regression covered by TC-37 and UT-30). A nonexistent dish must return HTTP 404 (`DEF-02` is the current mapping deviation).
 - **Priority**: High
 
 ### FR-22 — Confirm Order
@@ -202,10 +202,8 @@ Priority scale: **High** = core system behavior; **Medium** = important supporti
 - **Priority**: High
 
 ### FR-23 — Cancel Order
-- **Description**: `PUT /api/orders/pending/cancel` (ROLE_CUSTOMER or higher) sets the pending order's status to `CANCELED`. If the order contains no dishes, it fails with `EmptyOrderException` and HTTP 400, leaving it PENDING. If no pending order exists, return HTTP 404. Current empty-order error mapping is `DEF-02`.
+- **Description**: `PUT /api/orders/pending/cancel` (ROLE_CUSTOMER or higher) returns every dish occurrence in the non-empty pending order to stock and sets its status to `CANCELED` as one atomic operation. A dish listed twice restores two stock units. If the order contains no dishes, it fails with `EmptyOrderException` and HTTP 400, leaving it PENDING and leaving stock unchanged. If no pending order exists, return HTTP 404. Current empty-order error mapping is `DEF-02`.
 - **Priority**: High
-
-> Cancellation stock policy: FR-23 specifies the status transition. It does not establish whether whole-order cancellation should restore stock. The current implementation does not restore it; the companion UI promises restoration. Resolve that product decision before adding a stock-restoration acceptance criterion. Existing cancellation tests verify status behavior, not that policy.
 
 ### FR-24 — Demo Data Seeding
 - **Description**: On startup with the `test` profile inactive, the fresh database is seeded with 3 users (`customer`, `owner`, `admin` — each with password equal to its username), 10 restaurants, and 20 dishes.
@@ -225,7 +223,7 @@ Priority scale: **High** = core system behavior; **Medium** = important supporti
 - **NFR-05 — Input validation**: Reject missing username/password, blank restaurant/dish names, non-positive dish prices and negative stock with HTTP 400; zero stock is a valid unavailable dish. Validate email format when supplied. Reject duplicate usernames with HTTP 409 and invalid login credentials with HTTP 401. The current missing validation/error mapping is documented in `DEF-02`, `DEF-09` and `DEF-10`; this requirement is not a claim of implemented validation.
 
 ### 4.3 Reliability & Data Integrity
-- **NFR-06 — Consistent stock handling**: A successful add decrements stock by one and adds one order entry; removing a present entry restores one unit. Dish and order changes must commit together or roll back together. Removing an absent dish must not inflate stock. An add from stock 0 must fail without reducing stock below zero. These are integrity requirements; current single-operation evidence includes `DEF-01`, and failure rollback/multi-request locking has not been comprehensively verified.
+- **NFR-06 — Consistent stock handling**: A successful add decrements stock by one and adds one order entry; removing a present entry restores one unit; canceling a non-empty pending order restores one unit for every dish occurrence. Dish and order changes must commit together or roll back together. Removing an absent dish must not inflate stock. An add from stock 0 must fail without reducing stock below zero. These are integrity requirements; current single-operation evidence includes `DEF-01`, and failure rollback/multi-request locking has not been comprehensively verified.
 - **NFR-07 — Order integrity**: Confirming or canceling an empty order is rejected (`EmptyOrderException`), so the supported finalization operation only succeeds when the pending order is non-empty. This does not prove an immutable invariant against later catalog edits or deletion.
 
 ### 4.4 API Usability
@@ -486,7 +484,7 @@ stateDiagram-v2
     [*] --> PENDING: GET /api/orders/pending (creates order if none)
     PENDING --> PENDING: add / remove dish
     PENDING --> CONFIRMED: PUT /api/orders/pending/confirm (non-empty)
-    PENDING --> CANCELED: PUT /api/orders/pending/cancel (non-empty)
+    PENDING --> CANCELED: cancel non-empty order and restore each dish occurrence
     CONFIRMED --> [*]
     CANCELED --> [*]
     note right of PENDING
@@ -513,12 +511,13 @@ flowchart TD
     I -- "Cancel" --> J{"Order empty?"}
     J -- "Yes" --> K["EmptyOrderException"]
     K --> I
-    J -- "No" --> L["Set status = CANCELED"]
+    J -- "No" --> L["Restore stock for every dish entry"]
+    L --> Q["Set status = CANCELED"]
     I -- "Confirm" --> M{"Order empty?"}
     M -- "Yes" --> N["EmptyOrderException"]
     N --> I
     M -- "No" --> O["Set status = CONFIRMED"]
-    L --> P(["End"])
+    Q --> P(["End"])
     O --> P
 ```
 

@@ -3,7 +3,7 @@
 **Group 8** — companion to Test Plan `TP-G8-FDB-2026-001` and [SRS.md](./SRS.md).
 Techniques: `EP` = Equivalence Partitioning, `BVA` = Boundary Value Analysis, `EG` = Error Guessing, `SC/BC` = Statement/Branch Coverage.
 Priority: `P1` = Critical, `P2` = High, `P3` = Medium.
-Revision: 2026-11-19. Existing TS-01–TS-09 identifiers are preserved; TS-10 covers pending-order lookup and TS-11 records demo-data verification separately.
+Revision: 2026-12-18. Existing TS-01–TS-09 identifiers are preserved; TS-10 covers pending-order lookup and TS-11 records demo-data verification separately.
 
 Expected results describe acceptance criteria, not the assertion used by a characterization test. Test evidence and gaps are mapped in [TestCases.md](./TestCases.md); untested designs below are not counted as executed tests.
 
@@ -102,7 +102,7 @@ Where a row describes current HTTP 500 behavior, the related MockMvc test assert
 | TC | Inputs | Expected output (per SRS) | Pass/Fail criteria & Defect Notes | Priority |
 |---|---|---|---|---|
 | TS-06-1 | Remove a dish previously added to pending order | 200 OK; dish removed, stock incremented by 1 | `stock == N + 1` | P1 |
-| TS-06-2 | Remove a dish **not** present in the pending order | Rejected or no stock change | **High Defect `DEF-01`**: SUT increments stock anyway (+1) | P1 |
+| TS-06-2 | Remove a dish **not** present in the pending order | Rejected or no stock change | HTTP 200, empty order and stock unchanged (DEF-01 fixed) | P1 |
 | TS-06-3 | Remove non-existent dish id | `DishNotFoundException` (404 intended; unhandled exception `DEF-02`) | Unit orchestration test UT-53 and code inspection; no direct API test of this path | P2 |
 
 ## 7. Confirm Order
@@ -129,7 +129,7 @@ Where a row describes current HTTP 500 behavior, the related MockMvc test assert
 
 | TC | Inputs | Expected output (per SRS) | Pass/Fail criteria & Defect Notes | Priority |
 |---|---|---|---|---|
-| TS-08-1 | Cancel pending order containing `>= 1` dish | 200 OK; status == `CANCELED` | Status persisted | P1 |
+| TS-08-1 | Cancel pending order containing `>= 1` dish, including repeated entries | 200 OK; status == `CANCELED`; restore one stock unit for every dish occurrence | Persisted status and stock match all order entries; API test adds the same dish twice and checks restoration | P1 |
 | TS-08-2 | Cancel empty pending order | `EmptyOrderException` (4xx intended; 500 actual `DEF-02`) | Status stays `PENDING` | P1 |
 | TS-08-3 | Cancel when user has no pending order (or already `CANCELED`) | 404 Not Found | Empty body, no mutation | P2 |
 
@@ -186,7 +186,7 @@ Where a row describes current HTTP 500 behavior, the related MockMvc test assert
 | FR-19–FR-20 | TS-05; order API and dish unit tests |
 | FR-21 | TS-06; remove-present and absent-membership API/unit tests; nonexistent-dish removal has unit/source evidence only |
 | FR-22 | TS-07; order API/unit tests |
-| FR-23 | TS-08; order API/unit tests of status/empty/no-order behavior; cancellation restocking policy remains unspecified |
+| FR-23 | TS-08; order API/unit tests verify status, empty/no-order rejection, and stock restoration per dish occurrence |
 | FR-24 | TS-11-1; source inspection only in this review |
 | NFR-01–NFR-02 | Response-time/concurrency targets; no dedicated measurements or concurrent tests |
 | NFR-03–NFR-08 | Partial functional/security/integrity evidence in TS-01–TS-10; known defects remain. No claim of exhaustive validation or authorization-matrix testing |

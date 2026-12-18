@@ -1,5 +1,7 @@
 # Black-Box System Test Cases — Food Delivery REST API
 
+> **Backend baseline, 18 December 2026.** The subsequent [browser run](./Lab4_Browser_Evidence.pdf) added DEF-13 (High, open). The current [system log](./Lab4_System_Test_Defect_Log.xlsx) and [unit log](./Lab4_Unit_Test_Defect_Log.xlsx) contain 13 entries in total, 12 open. The separate 12 UI designs have 11 Pass and 1 Partial.
+
 | Field | Value |
 |---|---|
 | **Team** | Group 8 |
@@ -20,7 +22,7 @@
 - **Expected (SRS)** states the intended requirement; **Actual Observed / Status** is a scenario assessment from the named tests and code inspection, not a claim that every listed field/postcondition has its own assertion. **Pass**, **Fail**, **Partial** (TC-32), and **Design review** (TC-35) are distinct from automated JUnit pass/fail.
 - Unhandled domain errors are asserted as a `ServletException` with the domain root cause in MockMvc; a deployed servlet server would normally turn them into HTTP 500. These tests do not directly assert a rendered HTTP 500 response.
 - Evidence limits: TC-15 (empty restaurant name) is source-inspected without a direct API test; TC-38 (nonexistent-dish removal) has unit/source evidence without a direct API test. See Section 4 for exact methods and additional assertion limits.
-- Revision: 2026-11-19. Test IDs TC-01–TC-50 are retained.
+- Revision: 2026-12-18. Test IDs TC-01–TC-50 are retained.
 
 ## 2. Seeded accounts (runtime default profile)
 
@@ -87,7 +89,7 @@
 | TC-34 | FR-19 / TS-05-4 | Add non-existing dish to order | EG (negative) | Auth `$JWT(customer)` | `POST /api/dishes/999999/add-to-order` | HTTP 404 (`DishNotFoundException`) | **Fail (`DEF-02`)** — HTTP 500 | Medium |
 | TC-35 | FR-19 / TS-05-5 | Add same dish twice to pending order | EG (edge) | Auth `$JWT(customer)`; dish `1` has `quantity >= 2` | `POST /api/dishes/1/add-to-order` twice | Two units represented and stock decreased by 2; merged-line semantics not specified | **Design review (`DEF-07`)** — Two entries in dishes[] and stock reduced by 2; no established SRS rule requiring one merged line | Low |
 | TC-36 | FR-21 / TS-06-1 | Remove dish present in pending order | EP (valid) | Auth `$JWT(customer)`; dish `1` in pending order | `POST /api/dishes/1/remove-from-order` | HTTP 200; dish removed, stock incremented by 1 | **Pass** — HTTP 200 | High |
-| TC-37 | FR-21 / TS-06-2 | Remove dish **not** present in pending order | EG (negative) | Auth `$JWT(customer)`; dish `1` NOT in pending order | `POST /api/dishes/1/remove-from-order` | Rejected (4xx) or no stock change | **Fail (`DEF-01` High)** — HTTP 200, stock inflated +1! | High |
+| TC-37 | FR-21 / TS-06-2 | Remove dish **not** present in pending order | EG (negative) | Auth `$JWT(customer)`; dish `1` NOT in pending order | `POST /api/dishes/1/remove-from-order` | Rejected (4xx) or no stock change | **Pass** — HTTP 200, order empty and stock unchanged at 5 (DEF-01 regression) | High |
 | TC-38 | FR-21 / TS-06-3 | Remove non-existing dish from order | EG (negative) | Auth `$JWT(customer)` | `POST /api/dishes/999999/remove-from-order` | HTTP 404 (`DishNotFoundException`) | **Fail (`DEF-02`; unit/inspection)** — UT-53 proves `DishNotFoundException`; code has no handler. No direct API assertion | Medium |
 
 ### 3.5 Order lifecycle (`/api/orders`)
@@ -98,7 +100,7 @@
 | TC-40 | FR-22 / TS-07-1 | Confirm pending order containing dishes | EP (valid) | Auth `$JWT(customer)`; pending order has `>= 1` dish | `PUT /api/orders/pending/confirm` | HTTP 200; `status == CONFIRMED` | **Pass** — HTTP 200 | High |
 | TC-41 | FR-22 / TS-07-2 | Confirm empty pending order | BVA (empty) | Auth `$JWT(customer)`; empty `PENDING` order exists | `PUT /api/orders/pending/confirm` | `EmptyOrderException` (400); stays `PENDING` | **Fail (`DEF-02`)** — HTTP 500 (stays `PENDING`) | High |
 | TC-42 | FR-22 / TS-07-3 | Confirm when no pending order exists | EG (negative) | Auth `$JWT(customer)`; no `PENDING` order | `PUT /api/orders/pending/confirm` | HTTP 404 Not Found | **Pass** — HTTP 404 | Medium |
-| TC-43 | FR-23 / TS-08-1 | Cancel pending order containing dishes | EP (valid) | Auth `$JWT(customer)`; pending order has `>= 1` dish | `PUT /api/orders/pending/cancel` | HTTP 200; `status == CANCELED` | **Pass** — HTTP 200 | High |
+| TC-43 | FR-23 / TS-08-1 | Cancel pending order containing dishes, including a repeated dish | EP (valid) | Auth `$JWT(customer)`; pending order has `>= 1` dish occurrence | `PUT /api/orders/pending/cancel` | HTTP 200; `status == CANCELED`; stock increases once per dish occurrence | **Pass** — HTTP 200; API test adds the same dish twice, then verifies stock returns from 3 to 5 | High |
 | TC-44 | FR-23 / TS-08-2 | Cancel empty pending order | BVA (empty) | Auth `$JWT(customer)`; empty `PENDING` order exists | `PUT /api/orders/pending/cancel` | `EmptyOrderException` (400); stays `PENDING` | **Fail (`DEF-02`)** — HTTP 500 (stays `PENDING`) | Medium |
 | TC-45 | FR-23 / TS-08-3 | Cancel when no pending order exists | EG (negative) | Auth `$JWT(customer)`; no `PENDING` order | `PUT /api/orders/pending/cancel` | HTTP 404 Not Found | **Pass** — HTTP 404 | Medium |
 
@@ -115,7 +117,7 @@
 ---
 
 **Total test cases: 50 (`TC-01` to `TC-50`).**
-Scenario assessment: **34 Pass, 14 Fail, 1 Partial (TC-32), 1 Design review (TC-35)** = 50. The 14 Fail + 1 Partial rows reference five defects: `DEF-01`, `DEF-02`, `DEF-08`, `DEF-09`, `DEF-10`. TC-35 records the separate `DEF-07` design observation. These are not the 111 automated-test execution totals.
+Scenario assessment: **35 Pass, 13 Fail, 1 Partial (TC-32), 1 Design review (TC-35)** = 50. The 13 Fail + 1 Partial rows reference four defects: `DEF-02`, `DEF-08`, `DEF-09`, `DEF-10`. TC-35 records the separate `DEF-07` design observation. These are not the 111 automated-test execution totals.
 
 ## 4. Automation Traceability and Evidence Limits
 
@@ -160,7 +162,7 @@ Paths below are under `src/test/java/mk/ukim/finki/fooddeliverybackend/`. A mapp
 | TC-34 | `api.OrderApiTest` | `addNonExistingDishToOrderThrowsServletException` |
 | TC-35 | `api.OrderApiTest` | `addSameDishTwiceCreatesDuplicateOrderEntries_DEF07` |
 | TC-36 | `api.OrderApiTest` | `removeDishFromOrderReturns200AndIncrementsQuantity` |
-| TC-37 | `api.OrderApiTest` | `removeDishNotInOrderCurrentlyInflatesStock_DEF01` |
+| TC-37 | `api.OrderApiTest` | `removeDishNotInOrderLeavesStockUnchanged_DEF01` |
 | TC-38 | `unit.DishApplicationServiceImplTest` | `removeFromOrder_whenDishMissing_throwsDishNotFoundException` |
 | TC-39 | `api.OrderApiTest` | `getPendingOrderCreatesNewEmptyPendingOrder` |
 | TC-40 | `api.OrderApiTest` | `confirmOrderWithDishesReturns200Confirmed` |
@@ -175,4 +177,4 @@ Paths below are under `src/test/java/mk/ukim/finki/fooddeliverybackend/`. A mapp
 | TC-49 | `api.RestaurantDishApiTest` | `addRestaurantAsCustomerReturns200DueToUrlPatternMatch` |
 | TC-50 | `api.OrderApiTest` | `ownerCanAccessOrderEndpointDueToRoleHierarchy` |
 
-Additional limits: registration tests assert selected response fields, not subsequent login or explicit password omission (DTO/service inspection supplies that evidence). Catalog tests using `@WithMockUser` verify authorization without parsing a real JWT. TC-39's API test asserts creation only; unit UT-34/UT-35 cover reuse/create. Several error tests assert the exception rather than rollback/no-mutation postconditions. Cancellation tests assert the status response and do not verify stock restoration. Catalog deletion tests use deletable fixtures, not referenced-child policy. Performance, concurrency, full validation matrices and startup seeding are not proven by this mapping.
+Additional limits: registration tests assert selected response fields, not subsequent login or explicit password omission (DTO/service inspection supplies that evidence). Catalog tests using `@WithMockUser` verify authorization without parsing a real JWT. TC-39's API test asserts creation only; unit UT-34/UT-35 cover reuse/create. Several error tests assert the exception rather than rollback/no-mutation postconditions. TC-43 checks restoration for repeated occurrences of one dish; other cancellation permutations and concurrent stock integrity are not proven. Catalog deletion tests use deletable fixtures, not referenced-child policy. Performance, concurrency, full validation matrices and startup seeding are not proven by this mapping.

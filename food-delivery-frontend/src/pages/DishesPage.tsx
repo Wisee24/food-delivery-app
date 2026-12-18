@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchDishes, fetchRestaurants } from '../api/endpoints';
 import { DishDetailsDialog } from '../components/DishDetailsDialog';
-import { useOrder } from '../context/OrderContext';
+import { useOrder } from '../context/useOrder';
 import {
   formatCurrency,
   type DisplayDishDto,
@@ -23,8 +23,6 @@ export function DishesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
 
     Promise.all([
       fetchDishes(controller.signal),
@@ -41,7 +39,7 @@ export function DishesPage() {
         );
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {

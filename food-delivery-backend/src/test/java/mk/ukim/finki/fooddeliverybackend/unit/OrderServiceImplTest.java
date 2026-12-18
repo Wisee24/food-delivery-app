@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -152,7 +153,9 @@ class OrderServiceImplTest {
     @Test
     void cancel_whenOrderHasDishes_setsCanceledAndSaves() {
         Order order = new Order(user);
-        order.getDishes().add(new Dish("Pizza", "Cheese", 10.0, 5, null));
+        Dish dish = new Dish("Pizza", "Cheese", 10.0, 5, null);
+        order.getDishes().add(dish);
+        order.getDishes().add(dish);
         when(userRepository.findByUsername("john")).thenReturn(Optional.of(user));
         when(orderRepository.findByUserAndStatus(user, OrderStatus.PENDING))
                 .thenReturn(Optional.of(order));
@@ -162,6 +165,8 @@ class OrderServiceImplTest {
 
         assertThat(result).contains(order);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELED);
+        assertThat(dish.getQuantity()).isEqualTo(7);
+        verify(dishRepository, times(2)).save(dish);
         verify(orderRepository).save(order);
     }
 

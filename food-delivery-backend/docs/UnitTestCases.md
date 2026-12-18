@@ -1,7 +1,7 @@
 # Unit Test Case Design — Food Delivery Backend (Group 8)
 
 Scope: isolated tests of all four domain service implementations, `DishApplicationServiceImpl`, and `JwtHelper`, using JUnit 5, Mockito and AssertJ as applicable. The other application services are exercised through API integration tests, not separate unit classes.
-Revision: 2026-11-19. UT-01–UT-56 remain unchanged.
+Revision: 2026-12-18. Identifiers UT-01–UT-56 are retained.
 Service-test pattern: `@ExtendWith(MockitoExtension.class)`, mocked collaborators and `@InjectMocks`. Domain tests mock repositories/PasswordEncoder; application tests mock domain services. `JwtHelperTest` constructs the helper directly without Mockito. No unit class starts Spring or a database.
 Location: `src/test/java/mk/ukim/finki/fooddeliverybackend/unit/`
 Run unit tests only: `.\mvnw.cmd test -Dtest="mk.ukim.finki.fooddeliverybackend.unit.*Test"`
@@ -57,7 +57,7 @@ Unit under test: `DishServiceImpl(DishRepository, OrderRepository)` — covers `
 | UT-27 | `addToOrder_whenQuantityZero_throwsDishOutOfStockException` | Out-of-stock dish rejected | `quantity = 0`, empty order | `DishOutOfStockException` thrown; no saves |
 | UT-28 | `removeFromOrder_increasesQuantityRemovesDishAndSavesBoth` | Removing present dish restores stock and updates order | `quantity = 4`, dish in order | `quantity == 5`; dish removed; both saves called |
 | UT-29 | `addToOrder_whenQuantityOne_succeedsAndSetsQuantityZero` | BVA: minimum positive stock (`1`) succeeds | `quantity = 1`, empty order | `quantity == 0`; order contains dish |
-| UT-30 | `removeFromOrder_whenDishNotInOrder_currentlyStillIncrementsQuantity_DEF01` | Defect characterization (`DEF-01`): no membership check | `quantity = 4`, dish NOT in order | Documents current defect: `quantity == 5`, order still empty |
+| UT-30 | `removeFromOrder_whenDishNotInOrder_leavesStockUnchanged_DEF01` | Regression (`DEF-01`): absent dish | `quantity = 4`, dish NOT in order | `quantity == 4`, order still empty, neither repository saves |
 
 ## 4. `OrderServiceImplTest` (13 tests)
 
@@ -73,7 +73,7 @@ Unit under test: `OrderServiceImpl(OrderRepository, UserRepository, DishReposito
 | UT-36 | `confirm_whenOrderHasDishes_setsConfirmedAndSaves` | Confirming non-empty order sets `CONFIRMED` | pending order with 1 dish | `status == CONFIRMED`; `save` called |
 | UT-37 | `confirm_whenOrderIsEmpty_throwsEmptyOrderException` | Empty order cannot be confirmed | pending order with 0 dishes | `EmptyOrderException` thrown; `save` never called |
 | UT-38 | `confirm_whenNoPendingOrder_returnsEmpty` | Confirm with no pending order yields empty | no pending order | Empty `Optional`; `save` never called |
-| UT-39 | `cancel_whenOrderHasDishes_setsCanceledAndSaves` | Canceling non-empty order sets `CANCELED` | pending order with 1 dish | `status == CANCELED`; `save` called |
+| UT-39 | `cancel_whenOrderHasDishes_setsCanceledAndSaves` | Canceling a non-empty order restores stock once per dish occurrence and sets `CANCELED` | pending order contains the same dish twice at `quantity = 5` | `status == CANCELED`; `quantity == 7`; dish repository saved twice; order saved |
 | UT-40 | `cancel_whenOrderIsEmpty_throwsEmptyOrderException` | Empty order cannot be canceled | pending order with 0 dishes | `EmptyOrderException` thrown; `save` never called |
 | UT-41 | `cancel_whenNoPendingOrder_returnsEmpty` | Cancel with no pending order yields empty | no pending order | Empty `Optional`; `save` never called |
 | UT-42 | `confirm_whenUnknownUser_throwsUserNotFoundException` | Unknown user fails on confirm | `"ghost"` | `UserNotFoundException` thrown; `save` never called |
@@ -112,4 +112,4 @@ Unit under test: `JwtHelper` — covers `NFR-03`.
 - Mockito service suites use strict stubbing; negative paths check selected interactions with `never()` / `verifyNoInteractions`. `JwtHelperTest` uses no mocked dependencies.
 - Real domain entity constructors (`User`, `Order`, `Dish`, `Restaurant`) are used so entity methods (`Order.confirm()`, `Dish.decreaseQuantity()`, etc.) are exercised directly.
 
-A passing characterization such as UT-30 confirms current defective behavior; it does not satisfy the SRS. Source DTO mapping and line/branch execution also do not imply that every validation rule or response field is explicitly asserted.
+UT-30 guards against the stock increase previously observed in DEF-01. Source DTO mapping and line/branch execution also do not imply that every validation rule or response field is explicitly asserted.

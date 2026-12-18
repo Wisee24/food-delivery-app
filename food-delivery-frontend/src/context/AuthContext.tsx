@@ -1,7 +1,6 @@
+import { AuthContext } from './useAuth';
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
@@ -22,23 +21,10 @@ import type {
   RegisterUserResponseDto,
 } from '../types/api';
 
-interface AuthContextValue {
-  user: RegisterUserResponseDto | null;
-  token: string | null;
-  isLoading: boolean;
-  authNotice: string | null;
-  login: (credentials: LoginUserRequestDto) => Promise<RegisterUserResponseDto>;
-  register: (payload: RegisterUserRequestDto) => Promise<RegisterUserResponseDto>;
-  logout: (notice?: string) => void;
-  clearAuthNotice: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [user, setUser] = useState<RegisterUserResponseDto | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getStoredToken()));
+  const isLoading = Boolean(token && !user);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const logout = useCallback((notice?: string) => {
@@ -59,16 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-    if (user) {
-      setIsLoading(false);
-      return;
-    }
+    if (!token || user) return;
 
-    setIsLoading(true);
     fetchCurrentUser(token)
       .then((profile) => {
         if (!cancelled) {
@@ -81,17 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(null);
           setUser(null);
         }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, user]);
 
   const login = useCallback(
     async (credentials: LoginUserRequestDto): Promise<RegisterUserResponseDto> => {
@@ -134,12 +107,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return ctx;
 }

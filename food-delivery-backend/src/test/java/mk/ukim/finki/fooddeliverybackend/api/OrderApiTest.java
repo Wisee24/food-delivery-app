@@ -158,9 +158,16 @@ class OrderApiTest {
         mockMvc.perform(post("/api/dishes/" + dish.getId() + "/add-to-order")
                         .header("Authorization", bearer()))
                 .andExpect(status().isOk());
+        mockMvc.perform(post("/api/dishes/" + dish.getId() + "/add-to-order")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk());
+        assertThat(dishRepository.findById(dish.getId()).orElseThrow().getQuantity()).isEqualTo(3);
+
         mockMvc.perform(put("/api/orders/pending/cancel").header("Authorization", bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"));
+
+        assertThat(dishRepository.findById(dish.getId()).orElseThrow().getQuantity()).isEqualTo(5);
     }
 
     @Test
@@ -214,13 +221,12 @@ class OrderApiTest {
 
     @Test
     @Order(14)
-    void removeDishNotInOrderCurrentlyInflatesStock_DEF01() throws Exception {
+    void removeDishNotInOrderLeavesStockUnchanged_DEF01() throws Exception {
         mockMvc.perform(post("/api/dishes/" + dish.getId() + "/remove-from-order")
                         .header("Authorization", bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dishes", empty()));
-        // Characterization of DEF-01: quantity incremented from 5 to 6 even though dish was not in order
-        assertThat(dishRepository.findById(dish.getId()).orElseThrow().getQuantity()).isEqualTo(6);
+        assertThat(dishRepository.findById(dish.getId()).orElseThrow().getQuantity()).isEqualTo(5);
     }
 
     @Test

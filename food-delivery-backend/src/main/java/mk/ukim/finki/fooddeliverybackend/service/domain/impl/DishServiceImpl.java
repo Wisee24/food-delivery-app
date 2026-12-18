@@ -69,9 +69,11 @@ public class DishServiceImpl implements DishService {
 
     @Override
     public Order removeFromOrder(Dish dish, Order order) {
+        if (!order.getDishes().remove(dish)) {
+            return order;
+        }
         dish.increaseQuantity();
         dishRepository.save(dish);
-        order.getDishes().remove(dish);
         return orderRepository.save(order);
     }
 

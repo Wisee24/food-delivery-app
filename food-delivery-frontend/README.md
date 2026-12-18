@@ -1,32 +1,16 @@
-# React + TypeScript + Vite
+# Food delivery web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React client uses the Spring Boot API for the catalog, pending orders, account management and role-specific screens. See the [project setup](../README.md) to run both services.
 
-Currently, two official plugins are available:
+Run these commands from this directory after installing dependencies with `npm ci`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Serve the app on port 3000 |
+| `npm test` | Run Vitest with Testing Library and jsdom |
+| `npm run lint` | Check React and TypeScript with Oxlint |
+| `npm run build` | Type-check and build the production assets in `dist` |
 
-## React Compiler
+Set `VITE_API_BASE_URL` before starting Vite to change the default API origin of `http://localhost:8080`. Use the origin without the `/api` suffix.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The frontend tests mock HTTP responses. They cover the displayed order and retry behavior. To verify saved stock, run the backend tests in [OrderApiTest](../food-delivery-backend/src/test/java/mk/ukim/finki/fooddeliverybackend/api/OrderApiTest.java).
