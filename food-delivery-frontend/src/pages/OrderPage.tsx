@@ -118,7 +118,7 @@ export function OrderPage() {
       ) : (
         <div className="form-stack">
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table order-table" aria-label="Pending order items">
               <thead>
                 <tr>
                   <th scope="col">Dish</th>
@@ -135,9 +135,10 @@ export function OrderPage() {
                       <strong>{dish.name}</strong>
                       <div className="field-hint">{dish.description}</div>
                     </td>
-                    <td>{formatCurrency(dish.price)}</td>
-                    <td>x{count}</td>
+                    <td><span className="order-label" aria-hidden="true">Unit price</span>{formatCurrency(dish.price)}</td>
+                    <td><span className="order-label" aria-hidden="true">Qty</span>x{count}</td>
                     <td>
+                      <span className="order-label" aria-hidden="true">Subtotal</span>
                       <strong>{formatCurrency(lineTotal)}</strong>
                     </td>
                     <td>
@@ -159,7 +160,7 @@ export function OrderPage() {
           <div className="card">
             <div className="card-meta">
               <div>
-                <span className="field-hint">Total ({totalCount} items)</span>
+                <span className="field-hint">Total ({totalCount} {totalCount === 1 ? 'item' : 'items'})</span>
                 <div className="price-tag" style={{ fontSize: '1.35rem' }}>
                   {formatCurrency(totalPrice)}
                 </div>

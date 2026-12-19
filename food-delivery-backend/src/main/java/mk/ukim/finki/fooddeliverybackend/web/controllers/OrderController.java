@@ -3,7 +3,9 @@ package mk.ukim.finki.fooddeliverybackend.web.controllers;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayOrderDto;
 import mk.ukim.finki.fooddeliverybackend.model.domain.User;
 import mk.ukim.finki.fooddeliverybackend.service.application.OrderApplicationService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,7 +32,7 @@ public class OrderController {
         return orderApplicationService
                 .confirm(user.getUsername())
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No pending order."));
     }
 
     @PutMapping("/pending/cancel")
@@ -38,7 +40,7 @@ public class OrderController {
         return orderApplicationService
                 .cancel(user.getUsername())
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No pending order."));
     }
 
 }

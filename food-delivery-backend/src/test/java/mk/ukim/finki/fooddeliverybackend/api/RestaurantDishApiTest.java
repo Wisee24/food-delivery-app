@@ -1,10 +1,8 @@
 package mk.ukim.finki.fooddeliverybackend.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.ServletException;
 import mk.ukim.finki.fooddeliverybackend.model.domain.Dish;
 import mk.ukim.finki.fooddeliverybackend.model.domain.Restaurant;
-import mk.ukim.finki.fooddeliverybackend.model.exceptions.RestaurantNotFoundException;
 import mk.ukim.finki.fooddeliverybackend.repository.DishRepository;
 import mk.ukim.finki.fooddeliverybackend.repository.OrderRepository;
 import mk.ukim.finki.fooddeliverybackend.repository.RestaurantRepository;
@@ -21,7 +19,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -103,13 +100,15 @@ class RestaurantDishApiTest {
     @Test
     @Order(5)
     @WithMockUser(roles = {"CUSTOMER"})
-    void addRestaurantAsCustomerReturns200DueToUrlPatternMatch() throws Exception {
-        // /api/restaurants/add matches /api/restaurants/{id} pattern first (CUSTOMER rule)
+    void addRestaurantAsCustomerReturns403() throws Exception {
+        long before = restaurantRepository.count();
         Map<String, String> body = Map.of("name", "Nope", "description", "Denied");
         mockMvc.perform(post("/api/restaurants/add")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertThat(restaurantRepository.count()).isEqualTo(before);
     }
 
     @Test
@@ -193,22 +192,22 @@ class RestaurantDishApiTest {
     @Test
     @Order(13)
     @WithMockUser(roles = {"OWNER"})
-    void addDishAsOwnerWithInvalidRestaurantThrowsServletException() {
+    void addDishAsOwnerWithInvalidRestaurantReturns404() throws Exception {
         Map<String, Object> body = Map.of(
                 "name", "Orphan Dish", "description", "No restaurant",
                 "price", 5.0, "quantity", 3, "restaurantId", 999999);
 
-        ServletException ex = assertThrows(ServletException.class, () ->
-                mockMvc.perform(post("/api/dishes/add")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(body))));
-        assertThat(ex.getCause()).isInstanceOf(RestaurantNotFoundException.class);
+        mockMvc.perform(post("/api/dishes/add")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
     @Order(14)
     @WithMockUser(roles = {"CUSTOMER"})
-    void addDishAsCustomerReturns403FromMethodSecurity() throws Exception {
+    void addDishAsCustomerReturns403() throws Exception {
         // URL /api/dishes/add matches /api/dishes/{id} (CUSTOMER rule),
         // but @PreAuthorize("hasRole('OWNER')") on method denies CUSTOMER
         Map<String, Object> body = Map.of(

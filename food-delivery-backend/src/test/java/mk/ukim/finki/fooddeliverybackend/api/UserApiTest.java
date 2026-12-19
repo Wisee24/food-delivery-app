@@ -5,13 +5,10 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.ServletException;
 import mk.ukim.finki.fooddeliverybackend.constants.JwtConstants;
 import mk.ukim.finki.fooddeliverybackend.helpers.JwtHelper;
 import mk.ukim.finki.fooddeliverybackend.model.domain.User;
 import mk.ukim.finki.fooddeliverybackend.model.enums.Role;
-import mk.ukim.finki.fooddeliverybackend.model.exceptions.IncorrectPasswordException;
-import mk.ukim.finki.fooddeliverybackend.model.exceptions.UsernameAlreadyExistsException;
 import mk.ukim.finki.fooddeliverybackend.repository.OrderRepository;
 import mk.ukim.finki.fooddeliverybackend.repository.UserRepository;
 import org.junit.jupiter.api.*;
@@ -32,7 +29,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.emptyOrNullString;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -92,28 +88,32 @@ class UserApiTest {
 
     @Test
     @Order(2)
-    void registerDuplicateUsernameThrowsServletException() {
+    void registerDuplicateUsernameReturns409() throws Exception {
+        long before = userRepository.count();
         Map<String, String> body = Map.of(
                 "username", "existinguser", "password", "another",
                 "name", "Dup", "surname", "User", "email", "dup@email.com");
 
-        ServletException ex = assertThrows(ServletException.class, () ->
-                mockMvc.perform(post("/api/user/register")
+        mockMvc.perform(post("/api/user/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(body))));
-        assertThat(ex.getCause()).isInstanceOf(UsernameAlreadyExistsException.class);
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertThat(userRepository.count()).isEqualTo(before);
     }
 
     @Test
     @Order(3)
-    void registerMissingPasswordThrowsIllegalArgumentException_DEF10() {
+    void registerMissingPasswordReturns400_DEF10() throws Exception {
+        long before = userRepository.count();
         Map<String, String> body = Map.of("username", "nofields");
 
-        ServletException ex = assertThrows(ServletException.class, () ->
-                mockMvc.perform(post("/api/user/register")
+        mockMvc.perform(post("/api/user/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(body))));
-        assertThat(ex.getCause()).isInstanceOf(IllegalArgumentException.class);
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertThat(userRepository.count()).isEqualTo(before);
     }
 
     @Test
@@ -130,27 +130,28 @@ class UserApiTest {
 
     @Test
     @Order(5)
-    void loginWithWrongPasswordThrowsServletException() {
+    void loginWithWrongPasswordReturns401() throws Exception {
         Map<String, String> body = Map.of("username", "existinguser", "password", "wrong-password");
 
-        ServletException ex = assertThrows(ServletException.class, () ->
-                mockMvc.perform(post("/api/user/login")
+        mockMvc.perform(post("/api/user/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(body))));
-        assertThat(ex.getCause()).isInstanceOf(IncorrectPasswordException.class);
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.message").value("Invalid username or password."));
     }
 
     @Test
     @Order(6)
-    void loginWithUnknownUsernameReturns403() throws Exception {
-        // UsernameNotFoundException extends AuthenticationException,
-        // caught by ExceptionTranslationFilter → 403
+    void loginWithUnknownUsernameReturns401() throws Exception {
         Map<String, String> body = Map.of("username", "ghost", "password", "whatever");
 
         mockMvc.perform(post("/api/user/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.message").value("Invalid username or password."));
     }
 
     @Test
@@ -194,10 +195,9 @@ class UserApiTest {
 
     @Test
     @Order(11)
-    void unauthenticatedAccessToMeReturns403() throws Exception {
-        // No custom AuthenticationEntryPoint configured → 403 instead of 401 (DEF-09)
+    void unauthenticatedAccessToMeReturns401() throws Exception {
         mockMvc.perform(get("/api/user/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

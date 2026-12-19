@@ -1,10 +1,12 @@
 package mk.ukim.finki.fooddeliverybackend.web.controllers;
 
+import jakarta.validation.Valid;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.CreateDishDto;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayDishDetailsDto;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayDishDto;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayOrderDto;
 import mk.ukim.finki.fooddeliverybackend.model.domain.User;
+import mk.ukim.finki.fooddeliverybackend.model.exceptions.DishNotFoundException;
 import mk.ukim.finki.fooddeliverybackend.service.application.DishApplicationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,7 +38,7 @@ public class DishController {
         return dishApplicationService
                 .findById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new DishNotFoundException(id));
     }
 
     @GetMapping("/{id}/details")
@@ -44,21 +46,21 @@ public class DishController {
         return dishApplicationService
                 .findByIdWithDetails(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new DishNotFoundException(id));
     }
 
     @PreAuthorize("hasRole('OWNER')")
     @PostMapping("/add")
-    public ResponseEntity<DisplayDishDto> save(@RequestBody CreateDishDto createMenuItemDto) {
+    public ResponseEntity<DisplayDishDto> save(@Valid @RequestBody CreateDishDto createMenuItemDto) {
         return ResponseEntity.ok(dishApplicationService.save(createMenuItemDto));
     }
 
     @PutMapping("/{id}/edit")
-    public ResponseEntity<DisplayDishDto> update(@PathVariable Long id, @RequestBody CreateDishDto createMenuItemDto) {
+    public ResponseEntity<DisplayDishDto> update(@PathVariable Long id, @Valid @RequestBody CreateDishDto createMenuItemDto) {
         return dishApplicationService
                 .update(id, createMenuItemDto)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new DishNotFoundException(id));
     }
 
     @DeleteMapping("/{id}/delete")
@@ -66,7 +68,7 @@ public class DishController {
         return dishApplicationService
                 .deleteById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new DishNotFoundException(id));
     }
 
     @PostMapping("/{id}/add-to-order")

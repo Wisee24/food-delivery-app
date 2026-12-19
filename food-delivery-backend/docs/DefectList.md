@@ -1,5 +1,8 @@
 # Defect List — Food Delivery Backend
 
+> **19 December 2026 update.** Earlier failure labels and method names below describe the baseline. Consult [retest outcomes](./Retest_2026-12-19.md) and the [case-to-method review](./G8-27_Ra_soat_AI.csv) for the current build.
+
+
 > **Backend baseline, 18 December 2026.** The subsequent [browser run](./Lab4_Browser_Evidence.pdf) added DEF-13 (High, open). The current [system log](./Lab4_System_Test_Defect_Log.xlsx) and [unit log](./Lab4_Unit_Test_Defect_Log.xlsx) contain 13 entries in total, 12 open. The separate 12 UI designs have 11 Pass and 1 Partial.
 
 - **Project:** Food Delivery App — `food-delivery-backend` (Spring Boot 3.3.3, Java 21)

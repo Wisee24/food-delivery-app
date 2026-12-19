@@ -606,6 +606,63 @@
     border-block-end: 0;
   }
 
+  .order-label {
+    display: none;
+  }
+
+  @media (max-width: 44rem) {
+    .order-table,
+    .order-table tbody {
+      display: block;
+    }
+
+    .order-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .order-table tr {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.75rem;
+      padding: 1rem;
+      overflow-wrap: anywhere;
+    }
+
+    .order-table tr + tr {
+      border-block-start: 1px solid var(--border-subtle);
+    }
+
+    .order-table td {
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .order-table td:first-child,
+    .order-table td:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .order-table td:nth-child(4) {
+      text-align: end;
+    }
+
+    .order-label {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+    }
+
+    .order-table button {
+      inline-size: 100%;
+      min-block-size: 2.75rem;
+    }
+  }
+
   /* Native Modal Dialog + Scroll Containment */
   dialog.app-dialog {
     inline-size: min(100% - 2rem, 32rem);

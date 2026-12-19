@@ -1,13 +1,15 @@
 package mk.ukim.finki.fooddeliverybackend.dto.domain;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import mk.ukim.finki.fooddeliverybackend.model.domain.User;
 
 public record RegisterUserRequestDto(
-        String username,
-        String password,
+        @NotBlank String username,
+        @NotBlank String password,
         String name,
         String surname,
-        String email
+        @Email(regexp = ".+@.+[.].+") String email
 ) {
 
     public User toUser() {

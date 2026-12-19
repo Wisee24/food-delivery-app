@@ -63,6 +63,8 @@ Open [the web app](http://localhost:3000). The default API address is `http://lo
 
 ### Checking the order workflow
 
+For the automated four-browser check, see [Edge setup](food-delivery-frontend/README.md#order-checks-in-microsoft-edge). The [19 December retest](food-delivery-backend/docs/Retest_2026-12-19.md) supplements the original lab counts.
+
 1. Start with an empty order and a dish with at least two portions. Note its stock.
 2. Add it twice. Verify the order shows two portions. Cancel and reload Dishes. Stock should return to its starting value.
 3. Add one portion and open the same order in two tabs. Remove the item in the first tab, then click Remove in the second without refreshing it. Reload Dishes. Stock should equal the starting value again.
@@ -77,3 +79,10 @@ Set-Location food-delivery-backend
 ```
 
 This runs the full JUnit 5 + Mockito unit test suite and MockMvc API integration test suite, and generates a JaCoCo coverage report at `target/site/jacoco/index.html`.
+
+
+## Verify the working copy on Windows
+
+Run `./Verify-Project.ps1` in PowerShell from the repository root with JDK 21 selected in JAVA_HOME, Node.js, npm, Edge and free ports 3000 and 18127. For an existing local Maven installation use `./Verify-Project.ps1 -Maven "C:/path/to/mvn.cmd"`. Add `-Offline` to use cached Maven artifacts.
+
+The script runs client lint, Vitest, a production build, the standard Maven suite and five separate live HTTP cases. It starts a disposable local API, runs the Playwright checks and stops that instance. Screenshots go to food-delivery-backend/target/order-checks. The standard Maven test lifecycle does not automatically run Lab1EvidenceIT.

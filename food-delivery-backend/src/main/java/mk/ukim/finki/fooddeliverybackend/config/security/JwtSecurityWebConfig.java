@@ -1,5 +1,9 @@
 package mk.ukim.finki.fooddeliverybackend.config.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import mk.ukim.finki.fooddeliverybackend.web.exception.ApiExceptionHandler.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import mk.ukim.finki.fooddeliverybackend.web.filters.JwtFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -60,7 +64,7 @@ public class JwtSecurityWebConfig {
 
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(corsCustomizer ->
@@ -69,6 +73,19 @@ public class JwtSecurityWebConfig {
                 .headers(headers -> headers
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                 )
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, ex) -> {
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            mapper.writeValue(response.getOutputStream(), new ErrorResponse(
+                                    HttpStatus.UNAUTHORIZED, "Sign in to continue.", request.getRequestURI()));
+                        })
+                        .accessDeniedHandler((request, response, ex) -> {
+                            response.setStatus(HttpStatus.FORBIDDEN.value());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            mapper.writeValue(response.getOutputStream(), new ErrorResponse(
+                                    HttpStatus.FORBIDDEN, "Insufficient permissions.", request.getRequestURI()));
+                        }))
                 .authorizeHttpRequests(authorizeHttpRequestsCustomizer ->
                         authorizeHttpRequestsCustomizer
                                 .requestMatchers(
@@ -84,6 +101,15 @@ public class JwtSecurityWebConfig {
                                 )
                                 .authenticated()
                                 .requestMatchers(
+                                        "/api/dishes/add",
+                                        "/api/dishes/{id}/edit",
+                                        "/api/dishes/{id}/delete",
+                                        "/api/restaurants/add",
+                                        "/api/restaurants/{id}/edit",
+                                        "/api/restaurants/{id}/delete"
+                                )
+                                .hasRole("OWNER")
+                                .requestMatchers(
                                         "/api/restaurants",
                                         "/api/restaurants/{id}",
                                         "/api/dishes",
@@ -96,15 +122,6 @@ public class JwtSecurityWebConfig {
                                         "/api/orders/pending/cancel"
                                 )
                                 .hasRole("CUSTOMER")
-                                .requestMatchers(
-                                        "/api/dishes/add",
-                                        "/api/dishes/{id}/edit",
-                                        "/api/dishes/{id}/delete",
-                                        "/api/restaurants/add",
-                                        "/api/restaurants/{id}/edit",
-                                        "/api/restaurants/{id}/delete"
-                                )
-                                .hasRole("OWNER")
                                 .anyRequest()
                                 .hasRole("ADMIN")
                 )

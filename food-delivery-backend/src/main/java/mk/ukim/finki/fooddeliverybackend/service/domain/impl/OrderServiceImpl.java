@@ -44,11 +44,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public Order findOrCreatePending(String username) {
+        // Lock the customer because the first pending order has no row to lock yet.
         User user = userRepository
-                .findByUsername(username)
+                .findForOrderUpdate(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
-        return findPending(username)
+        return orderRepository.findByUserAndStatus(user, OrderStatus.PENDING)
                 .orElseGet(() -> orderRepository.save(new Order(user)));
     }
 

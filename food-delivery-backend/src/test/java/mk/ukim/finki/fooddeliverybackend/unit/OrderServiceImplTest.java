@@ -81,11 +81,14 @@ class OrderServiceImplTest {
     @Test
     void findOrCreatePending_whenPendingExists_returnsItWithoutSaving() {
         Order order = new Order(user);
-        when(userRepository.findByUsername("john")).thenReturn(Optional.of(user));
+        when(userRepository.findForOrderUpdate("john")).thenReturn(Optional.of(user));
         when(orderRepository.findByUserAndStatus(user, OrderStatus.PENDING))
                 .thenReturn(Optional.of(order));
 
         Order result = orderService.findOrCreatePending("john");
+
+        verify(userRepository).findForOrderUpdate("john");
+        verify(userRepository, never()).findByUsername(any());
 
         assertThat(result).isSameAs(order);
         verify(orderRepository, never()).save(any());
@@ -93,13 +96,16 @@ class OrderServiceImplTest {
 
     @Test
     void findOrCreatePending_whenNoneExists_createsAndSavesNewOrder() {
-        when(userRepository.findByUsername("john")).thenReturn(Optional.of(user));
+        when(userRepository.findForOrderUpdate("john")).thenReturn(Optional.of(user));
         when(orderRepository.findByUserAndStatus(user, OrderStatus.PENDING))
                 .thenReturn(Optional.empty());
         when(orderRepository.save(any(Order.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         Order result = orderService.findOrCreatePending("john");
+
+        verify(userRepository).findForOrderUpdate("john");
+        verify(userRepository, never()).findByUsername(any());
 
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());

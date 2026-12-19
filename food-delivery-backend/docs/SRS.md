@@ -1,5 +1,7 @@
 # Software Requirements Specification
 
+> **19 December 2026 update.** Earlier failure labels and method names below describe the baseline. Consult [retest outcomes](./Retest_2026-12-19.md) and the [case-to-method review](./G8-27_Ra_soat_AI.csv) for the current build.
+
 ## Food Delivery Web Application — `food-delivery-backend`
 
 | | |

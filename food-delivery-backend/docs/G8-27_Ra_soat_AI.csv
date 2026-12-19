@@ -1,0 +1,51 @@
+﻿Mã ca,Tên ca,RTM gốc giữ nguyên,Liên kết phụ đề xuất,Lý do rà soát bằng AI,Lớp kiểm thử,Phương thức hiện tại,Kết quả chạy phương thức
+TC-01,Register new user with valid fields,FR-01,,Tạo tài khoản hợp lệ. Cần kiểm tra riêng vai trò mặc định và mật khẩu được mã hóa.,UserApiTest,registerValidUserReturns200WithUserData,Đạt
+TC-02,Register duplicate username,FR-02,,Tên trùng phải trả 409 và giữ nguyên số tài khoản.,UserApiTest,registerDuplicateUsernameReturns409,Đạt
+TC-03,Register with missing password,NFR-05,,"Thiếu mật khẩu là lỗi dữ liệu đầu vào, xảy ra trước bước lưu.",UserApiTest,registerMissingPasswordReturns400_DEF10,Đạt
+TC-04,Login with valid credentials,FR-03,,Đăng nhập hợp lệ phải cấp token.,UserApiTest,loginWithValidCredentialsReturns200AndToken,Đạt
+TC-05,Login with wrong password,FR-04,,Sai mật khẩu trả 401 và không cấp token.,UserApiTest,loginWithWrongPasswordReturns401,Đạt
+TC-06,Login with unknown username,FR-03,,Tên chưa tồn tại thuộc nhánh đăng nhập thất bại của FR-03. FR-04 chỉ xét sai mật khẩu.,UserApiTest,loginWithUnknownUsernameReturns401,Đạt
+TC-07,Get existing user by username as ADMIN,FR-05,,Quản trị viên tìm người dùng theo tên.,UserApiTest,getExistingUserByUsernameAsAdminReturns200,Đạt
+TC-08,Get non-existing user by username as ADMIN,FR-05,,Tra cứu tài khoản không tồn tại trả 404.,UserApiTest,getNonExistingUserReturns404,Đạt
+TC-09,Get user by username as CUSTOMER,FR-05,NFR-04,FR-05 giới hạn quyền tra cứu. Thêm NFR-04 để ghi rõ lý do từ chối khách hàng.,UserApiTest,getUserByUsernameAsCustomerReturns403,Đạt
+TC-10,Get current authenticated user profile (/me),FR-06,,Truy vấn hồ sơ người đang đăng nhập qua /me.,UserApiTest,meWithValidJwtReturns200WithCurrentUser,Đạt
+TC-11,List all restaurants,FR-07,,"Liệt kê nhà hàng, khác với tra cứu một nhà hàng.",RestaurantDishApiTest,listRestaurantsAsCustomerReturns200,Đạt
+TC-12,Get restaurant by existing id,FR-08,,Xem nhà hàng theo mã hợp lệ.,RestaurantDishApiTest,getRestaurantByIdAsCustomerReturns200,Đạt
+TC-13,Get restaurant by non-existing id,FR-08,,Không tìm thấy mã nhà hàng khi xem chi tiết.,RestaurantDishApiTest,getRestaurantByNonExistingIdReturns404,Đạt
+TC-14,Add restaurant as OWNER (valid),FR-09,,Tạo nhà hàng với quyền chủ quán và dữ liệu hợp lệ.,RestaurantDishApiTest,addRestaurantAsOwnerReturns200,Đạt
+TC-15,Add restaurant with empty name,NFR-05,,Tên nhà hàng trống phải bị chặn trước khi lưu. Kiểm tra trực tiếp cả khoảng trắng và trường bị thiếu.,Lab1EvidenceIT,tc15_blankRestaurantNameReturns400WithoutSaving,Đạt
+TC-16,Edit restaurant with valid id as OWNER,FR-10,,Sửa nhà hàng đã tồn tại.,RestaurantDishApiTest,editRestaurantAsOwnerReturns200,Đạt
+TC-17,Edit restaurant with non-existing id,FR-10,,Mã nhà hàng sai khi cập nhật vẫn thuộc luồng sửa.,RestaurantDishApiTest,editRestaurantNonExistingReturns404,Đạt
+TC-18,Delete restaurant with valid id as OWNER,FR-11,,Xóa nhà hàng hợp lệ.,RestaurantDishApiTest,deleteRestaurantAsOwnerReturns200,Đạt
+TC-19,Delete restaurant with non-existing id,FR-11,,Không tìm thấy nhà hàng cần xóa.,RestaurantDishApiTest,deleteRestaurantNonExistingReturns404,Đạt
+TC-20,List all dishes,FR-12,,Trả danh sách món. Kiểm tra cấu trúc danh sách và phân biệt với một món.,RestaurantDishApiTest,listDishesAsCustomerReturns200,Đạt
+TC-21,Get dish by existing id,FR-13,,Tra cứu món cơ bản bằng mã.,RestaurantDishApiTest,getDishByIdAsCustomerReturns200,Đạt
+TC-22,Get dish by non-existing id,FR-13,,Mã món không tồn tại ở đường dẫn xem cơ bản.,RestaurantDishApiTest,getDishByNonExistingIdReturns404,Đạt
+TC-23,Get dish details by existing id,FR-14,,Chi tiết có đối tượng nhà hàng lồng bên trong. Đây là điểm phân biệt với FR-13.,RestaurantDishApiTest,getDishDetailsReturns200WithRestaurantInfo,Đạt
+TC-24,Get dish details by non-existing id,FR-14,,Cùng trả 404 như TC-22 nhưng đường dẫn là /details.,RestaurantDishApiTest,getDishDetailsNonExistingReturns404,Đạt
+TC-25,Add dish as OWNER (valid),FR-15,,Thêm món vào thực đơn với mã nhà hàng hợp lệ.,RestaurantDishApiTest,addDishAsOwnerWithValidDataReturns200,Đạt
+TC-26,Add dish as OWNER with non-existing restaurantId,FR-15,,Nhà hàng không tồn tại là đầu vào của thao tác tạo món. Không phải thao tác tạo nhà hàng.,RestaurantDishApiTest,addDishAsOwnerWithInvalidRestaurantReturns404,Đạt
+TC-27,Edit dish with valid id as OWNER,FR-16,,Cập nhật thông tin món đã tồn tại.,RestaurantDishApiTest,editDishAsOwnerReturns200AndUpdatesFields,Đạt
+TC-28,Edit dish with non-existing id as OWNER,FR-16,,Từ chối sửa món không có trong thực đơn.,RestaurantDishApiTest,editDishNonExistingReturns404,Đạt
+TC-29,Delete dish with valid id as OWNER,FR-17,,Xóa món khỏi thực đơn khác với xóa khỏi đơn hàng.,RestaurantDishApiTest,deleteDishAsOwnerReturns200AndDeletesDish,Đạt
+TC-30,Delete dish with non-existing id as OWNER,FR-17,,Không tìm thấy món được yêu cầu xóa.,RestaurantDishApiTest,deleteDishNonExistingReturns404,Đạt
+TC-31,Add in-stock dish (qty > 1) to pending order,FR-19,NFR-06,Thêm món làm kho giảm một đơn vị. Kiểm tra thêm quy tắc tồn kho.,OrderApiTest,addDishToOrderReturns200AndDecrementsQuantity,Đạt
+TC-32,"Boundary: add dish with quantity == 1, then add again","FR-19, FR-20",NFR-06,"Giữ cả hai liên kết. Lần đầu lấy phần cuối, lần hai bị từ chối. Kiểm tra kho vẫn bằng không.",OrderApiTest,addDishWithQuantityOneSucceedsThenNextAddReturns400,Đạt
+TC-33,Add out-of-stock dish (quantity == 0),FR-20,NFR-06,"Hết hàng từ đầu. Trả 400, kho bằng không và đơn vẫn rỗng.",OrderApiTest,addOutOfStockDishToOrderReturns400,Đạt
+TC-34,Add non-existing dish to order,FR-19,,Mã món không tồn tại khi thêm vào đơn phải trả 404.,OrderApiTest,addNonExistingDishToOrderReturns404,Đạt
+TC-35,Add same dish twice to pending order,FR-19,NFR-06,Một mã món xuất hiện hai lần và kho giảm hai phần. Cách biểu diễn dòng trùng là vấn đề thiết kế riêng.,OrderApiTest,addSameDishTwiceCreatesDuplicateOrderEntries_DEF07,Đạt
+TC-36,Remove dish present in pending order,FR-21,NFR-06,Bỏ món đang có trong đơn phải hoàn lại một phần.,OrderApiTest,removeDishFromOrderReturns200AndIncrementsQuantity,Đạt
+TC-37,Remove dish not present in pending order,FR-21,NFR-06,Bỏ món vắng mặt trong đơn không được làm tăng kho.,OrderApiTest,removeDishNotInOrderLeavesStockUnchanged_DEF01,Đạt
+TC-38,Remove non-existing dish from order,FR-21,,Món không tồn tại trong danh mục khác với món có thật nhưng vắng trong đơn.,Lab1EvidenceIT,tc38_missingDishRemovalReturns404,Đạt
+TC-39,Get or create pending order,FR-18,,Hai lần đọc liên tiếp vẫn chỉ có một đơn đang chờ. Ca bốn yêu cầu đồng thời được kiểm tra riêng.,OrderApiTest,getPendingOrderCreatesNewEmptyPendingOrder,Đạt
+TC-40,Confirm pending order containing dishes,FR-22,,Xác nhận đơn có món và kiểm tra trạng thái xác nhận.,OrderApiTest,confirmOrderWithDishesReturns200Confirmed,Đạt
+TC-41,Confirm empty pending order,FR-22,NFR-07,Đơn rỗng phải bị từ chối và giữ trạng thái chờ.,OrderApiTest,confirmEmptyOrderReturns400,Đạt
+TC-42,Confirm when no pending order exists,FR-22,,Không có đơn chờ khác với có đơn rỗng. Phải trả 404.,OrderApiTest,confirmOrderWhenNoPendingOrderReturns404,Đạt
+TC-43,"Cancel pending order containing dishes, including a repeated dish",FR-23,NFR-06,Hủy đơn có món lặp phải trả kho theo số lần xuất hiện.,OrderApiTest,cancelOrderWithDishesReturns200Canceled,Đạt
+TC-44,Cancel empty pending order,FR-23,NFR-07,Từ chối hủy đơn rỗng. Đơn vẫn ở trạng thái chờ.,OrderApiTest,cancelEmptyOrderReturns400,Đạt
+TC-45,Cancel when no pending order exists,FR-23,,Không có đơn để hủy nên trả 404.,OrderApiTest,cancelOrderWhenNoPendingOrderReturns404,Đạt
+TC-46,Unauthenticated request to protected endpoint,NFR-03,,Thiếu thông tin xác thực. Không phải trường hợp sai vai trò.,OrderApiTest,unauthenticatedOrderAccessReturns401,Đạt
+TC-47,Protected endpoint with invalid/expired/malformed JWT,NFR-03,,"Ba kiểm thử riêng cho chữ ký không hợp lệ, token hết hạn và sai định dạng.",UserApiTest,meWithInvalidJwtSignatureReturns401 / meWithExpiredJwtReturns401 / meWithMalformedJwtReturns401,Đạt
+TC-48,CUSTOMER attempts POST /api/dishes/add,NFR-04,,Khách hàng không có quyền tạo món.,RestaurantDishApiTest,addDishAsCustomerReturns403,Đạt
+TC-49,CUSTOMER attempts POST /api/restaurants/add,NFR-04,,Khách hàng không có quyền tạo nhà hàng. Kiểm tra số bản ghi không tăng.,RestaurantDishApiTest,addRestaurantAsCustomerReturns403,Đạt
+TC-50,OWNER accesses CUSTOMER order endpoint (GET /api/orders/pending),NFR-04,,Chủ quán được phép truy cập đơn hàng theo phân cấp vai trò.,OrderApiTest,ownerCanAccessOrderEndpointDueToRoleHierarchy,Đạt
