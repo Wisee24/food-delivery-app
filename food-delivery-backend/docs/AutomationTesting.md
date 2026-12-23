@@ -249,3 +249,9 @@ Lab 3 therefore provides repeatable automated checks and measurable evidence for
 - [Lab 1 workbook](./Lab1_BlackBoxTestCases.xlsx), [Lab 2 workbook](./Lab2_UnitTestCases.xlsx).
 - [Test Report](./TestReport.md), [Defect List](./DefectList.md), [Mid-Term Progress Report](./MidTermReport.md).
 - Source files and named test methods listed above; all Java paths in sections 3–4 are relative to src/test/java/mk/ukim/finki/fooddeliverybackend/.
+
+## Shared classroom demo
+
+Build the online demo using the source README. Run node e2e/multi.mjs from food-delivery-frontend. It starts isolated services on 18141 and 18142. It never targets the shared classroom database.
+
+[Multi-user evidence and limitations](MultiUser/README.md)

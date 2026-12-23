@@ -134,3 +134,9 @@ Execution command from `food-delivery-backend` with Java 21 selected (runs all u
 | Lab 2 | Unit test cases | `UnitTestCases.md` for service & helper classes |
 | Lab 3 | Unit & API test code | JUnit 5 + Mockito + MockMvc tests implemented; `.\mvnw.cmd test` green; JaCoCo report |
 | Lab 4 | Test report & defects | `TestReport.md` (with Surefire & JaCoCo numbers) and `DefectList.md` finalized |
+
+## Shared classroom demo
+
+Start with an isolated seed database, two customer accounts, one owner and one administrator. Drive Microsoft Edge with Playwright and issue real HTTP requests through the local gateway. Use concurrent barriers in MockMvc tests. Stop and restart the JVM against the same file. Require all twelve scenarios to match the expected state, including quantities after rejection, cancellation and restart. Require zero failures or skips in the automated suites. Keep the general release on hold pending broader validation.
+
+[Multi-user evidence and limitations](MultiUser/README.md)

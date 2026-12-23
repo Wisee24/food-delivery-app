@@ -25,6 +25,8 @@ public class User implements UserDetails {
 
     private String email;
 
+    // Keep enum names stable across file-backed H2 schema updates.
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
     @Enumerated(EnumType.STRING)
     private Role role;
 

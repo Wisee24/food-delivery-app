@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-22T15:07:42.572Z",
+  "browser": "159.0.4402.72",
+  "results": {
+    "MU-01": [
+      [
+        "customer",
+        "ROLE_CUSTOMER"
+      ],
+      [
+        "customer2",
+        "ROLE_CUSTOMER"
+      ],
+      [
+        "owner",
+        "ROLE_OWNER"
+      ],
+      [
+        "admin",
+        "ROLE_ADMIN"
+      ]
+    ],
+    "MU-02": {
+      "http": [
+        200,
+        400
+      ],
+      "stock": 0,
+      "winner": "customer"
+    },
+    "MU-03": {
+      "before": 8,
+      "after": 6
+    },
+    "MU-06": {
+      "staleEdit": 409,
+      "stock": 6
+    },
+    "MU-04": {
+      "customer2": 1,
+      "stock": 7
+    },
+    "MU-05": {
+      "ownCartOnly": true,
+      "directLookup": 403
+    },
+    "MU-07": {
+      "stock": 8
+    },
+    "MU-08": {
+      "reads": 4,
+      "empty": true
+    },
+    "MU-10": {
+      "concurrent": 12,
+      "accepted": 8,
+      "rejected": 4,
+      "stock": 0
+    },
+    "MU-11": {
+      "customerEdit": 403,
+      "ownerLookup": 403,
+      "adminLookup": 200
+    },
+    "MU-12": {
+      "interruptedAfterCommit": true,
+      "requests": 2,
+      "sameKey": true,
+      "stock": 7,
+      "portions": 1
+    },
+    "MU-09": {
+      "newLogin": 200,
+      "afterRestart": 7,
+      "portions": 1,
+      "replaySafe": true
+    }
+  }
+}

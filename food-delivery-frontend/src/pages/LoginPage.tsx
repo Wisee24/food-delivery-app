@@ -165,7 +165,7 @@ export function LoginPage() {
         New here? <Link to="/register">Create an account</Link>
       </p>
 
-      <div className="demo-accounts">
+      {(import.meta.env.DEV || import.meta.env.VITE_API_BASE_URL) && <div className="demo-accounts">
         <span className="field-hint">
           Quick sign-in with seeded backend accounts:
         </span>
@@ -186,7 +186,7 @@ export function LoginPage() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

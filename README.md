@@ -1,4 +1,26 @@
 # Food Delivery Spring Boot Application
+
+## Shared classroom demo · 23 December 2026
+
+Use the shared profile for the multi-user presentation. The standard development profile described later still uses disposable data. See [the test evidence](food-delivery-backend/docs/MultiUser/README.md) and [the illustrated supplement](food-delivery-backend/docs/MultiUser/MultiUser.pdf).
+
+### Run on Windows
+
+1. Install JDK 21, set JAVA_HOME, and use Node.js 24 with npm. Use the Maven wrapper or Maven 3.9.9. For public access, install [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) on PATH or put cloudflared.exe under %LOCALAPPDATA%\FoodDeliveryLab. The prepared presentation machine already has it.
+2. Run Start-Demo.cmd from the source folder. The first build requires Internet access. Keep its terminal open. Use Start-Demo.cmd --local to skip the tunnel. For a rebuild after code changes, stop the demo, run mvnw.cmd package in food-delivery-backend and npm run build in food-delivery-frontend. Leave VITE_API_BASE_URL unset for the shared build.
+3. Open %LOCALAPPDATA%\FoodDeliveryLab\Access.txt after startup. Share the temporary HTTPS link, room code and one assigned test login per participant. Keep the file itself private. Accounts are customer, customer2, owner and admin. Use separate devices or browser profiles. Tabs in one profile share local storage.
+4. The guest page asks for a room code, then the app asks for the assigned login. Use synthetic records only. The owner can edit inventory. After another session changes stock, reload before making an edit. Reload the catalog to see changes made on another device.
+5. Stop with Stop-Demo.cmd or Ctrl+C. The session expires after eight hours, or earlier if the laptop sleeps or loses its connection. Restart to get a new URL and code. Keep private.json and orders.mv.db together in the private directory. The account passwords persist between sessions.
+
+### Reproduce the tests
+
+Run Verify-Project.ps1 from PowerShell with Maven selected, then package the backend and build the frontend as above. From food-delivery-frontend, run node e2e/multi.mjs with Edge installed. The script uses isolated ports 18141 and 18142, creates a new temporary H2 file and writes results under food-delivery-backend/target/multi. The presentation ports are 18081 and 18082. The browser test deliberately drops a committed response and stops its own test server. It leaves the shared server alone.
+
+### Demo limits
+
+One Java process coordinates inventory updates. Do not run multiple replicas. The gateway binds to loopback and proxies the production UI and selected app API paths. Order-add requests from the shared UI carry an Idempotency-Key. Clients omitting the header use the original single-attempt behavior. Receipt history persists with the demo database. The room code protects access to test material. This setup is for a temporary classroom demonstration only.
+
+
 ## Spring Boot API, React client and testing project
 
 This project is a RESTful API built with Java 21 and Spring Boot 3.3.3 for a food delivery platform, alongside a complete Software Testing & QA deliverables suite (SRS, Test Plan, Test Specification, Black-Box Test Cases, Unit Test Cases, JUnit 5 + Mockito & MockMvc tests, JaCoCo Coverage, Defect List, Test Report, and Mid-Term Report).

@@ -69,3 +69,12 @@ UT-30 checks that stock stays at four and neither repository saves. TC-37 indepe
 - **Referenced deletion:** The intended behavior when deleting a restaurant with dishes, or a dish referenced by orders, is not specified or directly tested. Existing deletion tests use suitable deletable fixtures.
 - **Concurrency:** Sequential tests do not establish stock safety or unique pending-order creation across concurrent requests. This is an unverified NFR-02/NFR-06 target, not a reproduced concurrency defect.
 - **Lifecycle/configuration observations:** DEF-03 (redundant lookup), DEF-04 (hard-coded CORS), DEF-05 (unsupported account lifecycle) and DEF-12 (code quality/defense in depth) are inspection findings; no performance loss, account-administration feature or standalone exploit test is claimed.
+
+## Shared classroom demo
+
+| Defect | Case | Severity | Initial result | Fix and retest | Status |
+| --- | --- | --- | --- | --- | --- |
+| DEF-14 | MU-09 | High | After restart the role reader rejected the persisted value Role.2. The first sign-in failed. | Map role and order status explicitly to VARCHAR. The seeded login worked on the next run. | Passed on fresh DB |
+| DEF-15 | MU-09 | High | Register, stop the server immediately, then sign in after restart. Expected 200, got 401. | Set H2 WRITE_DELAY=0. Repeat with a new account and the same data directory. Login returned 200 and stock stayed at 7. | Passed on fresh DB |
+
+[Multi-user evidence and limitations](MultiUser/README.md)

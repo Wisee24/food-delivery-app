@@ -1,6 +1,11 @@
 package mk.ukim.finki.fooddeliverybackend.web.controllers;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Value;
+import mk.ukim.finki.fooddeliverybackend.service.OrderCommands;
+import java.util.UUID;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.CreateDishDto;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayDishDetailsDto;
 import mk.ukim.finki.fooddeliverybackend.dto.domain.DisplayDishDto;
@@ -22,9 +27,14 @@ public class DishController {
 
     private final DishApplicationService dishApplicationService;
 
-    public DishController(
+    private final OrderCommands commands;
+    @Value("${fd.require-version:false}")
+    private boolean requireVersion;
+
+    public DishController(OrderCommands commands,
             DishApplicationService dishApplicationService
     ) {
+        this.commands = commands;
         this.dishApplicationService = dishApplicationService;
     }
 
@@ -56,7 +66,12 @@ public class DishController {
     }
 
     @PutMapping("/{id}/edit")
-    public ResponseEntity<DisplayDishDto> update(@PathVariable Long id, @Valid @RequestBody CreateDishDto createMenuItemDto) {
+    public ResponseEntity<DisplayDishDto> update(@PathVariable Long id,
+            @RequestHeader(value = "If-Match", required = false) String expected,
+            @Valid @RequestBody CreateDishDto createMenuItemDto) {
+        var current = dishApplicationService.findById(id).orElseThrow(() -> new DishNotFoundException(id));
+        if ((requireVersion || expected != null) && !("\"" + current.version() + "\"").equals(expected))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Dish changed. Reload before editing.");
         return dishApplicationService
                 .update(id, createMenuItemDto)
                 .map(ResponseEntity::ok)
@@ -72,8 +87,9 @@ public class DishController {
     }
 
     @PostMapping("/{id}/add-to-order")
-    public ResponseEntity<DisplayOrderDto> addToOrder(@PathVariable Long id, @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(dishApplicationService.addToOrder(id, user.getUsername()));
+    public ResponseEntity<DisplayOrderDto> addToOrder(@PathVariable Long id, @AuthenticationPrincipal User user,
+            @RequestHeader(value = "Idempotency-Key", required = false) UUID key) {
+        return ResponseEntity.ok(commands.add(id, user.getUsername(), key));
     }
 
     @PostMapping("/{id}/remove-from-order")

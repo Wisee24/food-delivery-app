@@ -10,7 +10,8 @@ public record DisplayDishDto(
         String description,
         Double price,
         Integer quantity,
-        Long restaurantId
+        Long restaurantId,
+        Long version
 ) {
 
     public static DisplayDishDto from(Dish dish) {
@@ -20,7 +21,8 @@ public record DisplayDishDto(
                 dish.getDescription(),
                 dish.getPrice(),
                 dish.getQuantity(),
-                dish.getRestaurant().getId()
+                dish.getRestaurant().getId(),
+                dish.getVersion()
         );
     }
 

@@ -113,3 +113,9 @@ Unit under test: `JwtHelper` — covers `NFR-03`.
 - Real domain entity constructors (`User`, `Order`, `Dish`, `Restaurant`) are used so entity methods (`Order.confirm()`, `Dish.decreaseQuantity()`, etc.) are exercised directly.
 
 UT-30 guards against the stock increase previously observed in DEF-01. Source DTO mapping and line/branch execution also do not imply that every validation rule or response field is explicitly asserted.
+
+## Shared classroom demo
+
+The additional nine JUnit methods are integration checks in MultiUserApiTest. The two new frontend tests exercise request-key reuse and If-Match. See src/test/retry.test.ts in food-delivery-frontend.
+
+[Multi-user evidence and limitations](MultiUser/README.md)

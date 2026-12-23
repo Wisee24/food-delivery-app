@@ -1,7 +1,7 @@
 const TOKEN_STORAGE_KEY = 'fd_jwt_token';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+  import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:8080');
 
 export class ApiError extends Error {
   status: number;
@@ -46,6 +46,7 @@ interface RequestOptions {
   body?: unknown;
   token?: string | null;
   skipAuth?: boolean;
+  version?: number;
   signal?: AbortSignal;
 }
 
@@ -68,27 +69,40 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${resolvedToken}`;
   }
 
+  if (options.version !== undefined) headers['If-Match'] = '"' + options.version + '"';
+  // A retry of the same click must carry the same key, even if the response body was cut off.
+  const retryable = path.endsWith('/add-to-order') && Boolean(globalThis.crypto?.randomUUID);
+  if (retryable) headers['Idempotency-Key'] = crypto.randomUUID();
   let response: Response;
+  let text: string;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
+    const send = async () => {
+      const result = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+      });
+      return { response: result, text: await result.text() };
+    };
+    const result = await send().catch((error) => {
+      if (!retryable || signal?.aborted) throw error;
+      return send();
     });
+    response = result.response;
+    text = result.text;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error;
     }
     throw new ApiError(
       0,
-      'Unable to reach the backend server at ' +
-        `${API_BASE_URL}. Please ensure Spring Boot is running on port 8080.`,
+      'Connection interrupted. Reload your order to check the result before trying again.',
     );
   }
 
   const contentType = response.headers.get('content-type') ?? '';
-  const text = await response.text();
+
   let parsed: unknown = undefined;
 
   if (text && contentType.includes('application/json')) {

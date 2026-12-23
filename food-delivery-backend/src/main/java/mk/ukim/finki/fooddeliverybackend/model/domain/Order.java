@@ -22,6 +22,8 @@ public class Order {
     @ManyToMany
     private List<Dish> dishes;
 
+    // Keep enum names stable across file-backed H2 schema updates.
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
 

@@ -1,6 +1,8 @@
 package mk.ukim.finki.fooddeliverybackend.config.initialization;
 
-import jakarta.annotation.PostConstruct;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.transaction.annotation.Transactional;
 import mk.ukim.finki.fooddeliverybackend.model.domain.Dish;
 import mk.ukim.finki.fooddeliverybackend.model.domain.Restaurant;
 import mk.ukim.finki.fooddeliverybackend.model.domain.User;
@@ -14,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 @Profile("!test")
 @Component
-public class DataInitializer {
+public class DataInitializer implements ApplicationRunner {
 
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
@@ -33,20 +35,36 @@ public class DataInitializer {
         this.dishRepository = dishRepository;
     }
 
-    @PostConstruct
-    public void init() {
+    @org.springframework.beans.factory.annotation.Value("${fd.require-version:false}")
+    private boolean shared;
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (shared) {
+            for (String key : java.util.List.of("FD_ADMIN_PASSWORD", "FD_OWNER_PASSWORD", "FD_CUSTOMER_PASSWORD",
+                    "FD_SECOND_PASSWORD", "FD_JWT_SECRET")) {
+                if (System.getenv().getOrDefault(key, "").length() < 12)
+                    throw new IllegalStateException("Missing demo configuration: " + key);
+            }
+        }
+        if (userRepository.count() > 0) return;
         User customer = userRepository.save(new User(
                 "customer",
-                passwordEncoder.encode("customer"),
+                passwordEncoder.encode(System.getenv().getOrDefault("FD_CUSTOMER_PASSWORD", "customer")),
                 "customer",
                 "customer",
                 "customer@email.com",
                 Role.ROLE_CUSTOMER
         ));
 
+        userRepository.save(new User("customer2",
+                passwordEncoder.encode(System.getenv().getOrDefault("FD_SECOND_PASSWORD", "customer2")),
+                "Second", "Customer", "second@example.test", Role.ROLE_CUSTOMER));
+
         User owner = userRepository.save(new User(
                 "owner",
-                passwordEncoder.encode("owner"),
+                passwordEncoder.encode(System.getenv().getOrDefault("FD_OWNER_PASSWORD", "owner")),
                 "owner",
                 "owner",
                 "owner@email.com",
@@ -55,7 +73,7 @@ public class DataInitializer {
 
         User admin = userRepository.save(new User(
                 "admin",
-                passwordEncoder.encode("admin"),
+                passwordEncoder.encode(System.getenv().getOrDefault("FD_ADMIN_PASSWORD", "admin")),
                 "admin",
                 "admin",
                 "admin@email.com",

@@ -117,9 +117,11 @@ export function createDish(payload: CreateDishDto): Promise<DisplayDishDto> {
 export function updateDish(
   id: number,
   payload: CreateDishDto,
+  version?: number,
 ): Promise<DisplayDishDto> {
   return apiRequest<DisplayDishDto>(`/api/dishes/${id}/edit`, {
     method: 'PUT',
+    version,
     body: payload,
   });
 }

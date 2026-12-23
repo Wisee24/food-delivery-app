@@ -39,6 +39,7 @@ export interface CreateRestaurantDto {
 }
 
 export interface DisplayDishDto {
+  version?: number;
   id: number;
   name: string;
   description: string;

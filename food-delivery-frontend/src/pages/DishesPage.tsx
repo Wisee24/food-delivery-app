@@ -74,11 +74,13 @@ export function DishesPage() {
 
   const handleAdd = async (dishId: number) => {
     setFeedback(null);
-    await addToOrder(dishId);
+    setError(null);
+    const updated = await addToOrder(dishId);
+    const remaining = updated.dishes.find(item => item.id === dishId)?.quantity;
     setDishes((prev) =>
       prev.map((d) =>
         d.id === dishId && d.quantity > 0
-          ? { ...d, quantity: d.quantity - 1 }
+          ? { ...d, quantity: remaining ?? d.quantity - 1 }
           : d,
       ),
     );
@@ -194,7 +196,11 @@ export function DishesPage() {
                     type="button"
                     className="btn btn-primary btn-sm"
                     disabled={dish.quantity <= 0 || isMutatingOrder}
-                    onClick={() => void handleAdd(dish.id)}
+                    onClick={() => void handleAdd(dish.id).catch(async (err) => {
+                      setError(err instanceof Error ? err.message : 'Unable to add this dish.');
+                      const fresh = await fetchDishes().catch(() => null);
+                      if (fresh) setDishes(fresh);
+                    })}
                   >
                     Add to Order
                   </button>

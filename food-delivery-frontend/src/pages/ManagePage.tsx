@@ -182,7 +182,7 @@ export function ManagePage() {
         restaurantId: Number(dishForm.restaurantId),
       };
       if (editingDish) {
-        const updated = await updateDish(editingDish.id, payload);
+        const updated = await updateDish(editingDish.id, payload, editingDish.version);
         setDishes((prev) =>
           prev.map((d) => (d.id === updated.id ? updated : d)),
         );
