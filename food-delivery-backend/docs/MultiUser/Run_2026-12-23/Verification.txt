@@ -1,0 +1,12 @@
+Food Delivery / 23 December 2026
+Extracts from Verify-Project.ps1, Maven 3.9.9 offline, Java 21 and Node 24.
+Lint, production build, tests and Edge order checks completed with exit code 0.
+Test Files  4 passed (4)
+Tests  13 passed (13)
+[INFO] Tests run: 121, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Finished at: 2026-12-23T17:07:02+07:00
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Finished at: 2026-12-23T17:07:26+07:00
+{"browser":"159.0.4402.78","reads":[200,200,200,200],"emailValidation":true,"dish":"Vegan Buddha Bowl","layout":[{"width":320,"overflow":0},{"width":360,"overflow":0},{"width":390,"overflow":0},{"width":1280,"overflow":0}],"afterRemoval":50,"afterCancellation":50}
+
+The separate multi.mjs run passed all 12 scenarios. See results.json.

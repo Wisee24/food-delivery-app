@@ -14,6 +14,8 @@ Use the shared profile for the multi-user presentation. The standard development
 
 ### Reproduce the tests
 
+The [23 December run](food-delivery-backend/docs/MultiUser/Run_2026-12-23/Verification.txt) passed 139 automated tests. All 12 MU scenarios also passed. Their coverage overlaps the automated suites.
+
 Run Verify-Project.ps1 from PowerShell with Maven selected, then package the backend and build the frontend as above. From food-delivery-frontend, run node e2e/multi.mjs with Edge installed. The script uses isolated ports 18141 and 18142, creates a new temporary H2 file and writes results under food-delivery-backend/target/multi. The presentation ports are 18081 and 18082. The browser test deliberately drops a committed response and stops its own test server. It leaves the shared server alone.
 
 ### Demo limits
@@ -38,7 +40,7 @@ This project is a RESTful API built with Java 21 and Spring Boot 3.3.3 for a foo
 - `food-delivery-backend/src/main/resources` — Application and test profile properties
 - `food-delivery-backend/src/test/java` — JUnit 5 + Mockito unit tests (`unit/`) and MockMvc API integration tests (`api/`)
 - `food-delivery-backend/docs` — Course deliverables:
-  - `SRS.md` — Software Requirements Specification + Mermaid UML diagrams
+  - `SRS.md` — [Vietnamese SRS V3.0](food-delivery-backend/docs/SRS.md) · 24 use cases, diagrams, browser screenshots and traceability tables
   - `TestPlan.md` — Test Plan (`TP-G8-FDB-2026-001`)
   - `TestSpecification.md` — Formal Test Specification (`TS-01`..`TS-11`) with evidence boundaries
   - `TestCases.md` — Black-Box System Test Cases
@@ -69,7 +71,7 @@ Set-Location food-delivery-backend
 .\mvnw.cmd spring-boot:run
 ```
 
-The application starts on `http://localhost:8080` with an in-memory H2 database seeded with demo data (3 users: `customer`, `owner`, `admin`; 10 restaurants; 20 dishes). No external database setup is required.
+The application starts on `http://localhost:8080` with an in-memory H2 database seeded with demo data (4 users: `customer`, `customer2`, `owner`, `admin`; 10 restaurants; 20 dishes). No external database setup is required.
 
 ### Running the web app
 

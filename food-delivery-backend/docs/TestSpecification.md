@@ -1,5 +1,9 @@
 # Test Specification — Food Delivery Backend
 
+> **24 December 2026 • [SRS V3.0](SRS.md)** — See [pages 58–61](SRS_Food_Delivery_App.pdf#page=58) for the updated traceability tables. The earlier dated test results use their original inputs. A fresh non-test database now has four accounts. Development H2 resets on restart, while the shared profile uses a file.
+
+> **23 December 2026.** The [isolated rerun](MultiUser/Run_2026-12-23/Verification.txt) passed 121 backend, 5 live HTTP and 13 frontend tests. See [12 shared-session scenarios](MultiUser/Run_2026-12-23/results.json) and the [defect review](MultiUser/Defect_review.md). Earlier counts and issue states below describe the dated baseline.
+
 **Group 8** — companion to Test Plan `TP-G8-FDB-2026-001` and [SRS.md](./SRS.md).
 Techniques: `EP` = Equivalence Partitioning, `BVA` = Boundary Value Analysis, `EG` = Error Guessing, `SC/BC` = Statement/Branch Coverage.
 Priority: `P1` = Critical, `P2` = High, `P3` = Medium.
@@ -172,7 +176,7 @@ Where a row describes current HTTP 500 behavior, the related MockMvc test assert
 
 | TC | Inputs | Expected output (per SRS) | Pass/Fail criteria & Evidence | Priority |
 |---|---|---|---|---|
-| TS-11-1 | Start with a fresh database and the `test` profile inactive | 3 users, 10 restaurants, 20 dishes; documented roles/credentials | Seed definitions and `@Profile("!test")` inspected. Runtime startup acceptance is not executed by the 111-test suite and is not counted as a TC/UT result | P2 |
+| TS-11-1 | Start with a fresh database and the `test` profile inactive | 4 users, 10 restaurants, 20 dishes; documented roles/credentials | Seed definitions and `@Profile("!test")` inspected. Runtime startup acceptance is not executed by the 111-test suite and is not counted as a TC/UT result | P2 |
 
 ## 12. Requirement Coverage Boundaries
 

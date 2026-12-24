@@ -1,5 +1,9 @@
 # Test Plan — Food Delivery Backend
 
+> **24 December 2026 • [SRS V3.0](SRS.md)** — See [pages 58–61](SRS_Food_Delivery_App.pdf#page=58) for the updated traceability tables. The earlier dated test results use their original inputs. A fresh non-test database now has four accounts. Development H2 resets on restart, while the shared profile uses a file.
+
+> **23 December 2026.** The [isolated rerun](MultiUser/Run_2026-12-23/Verification.txt) passed 121 backend, 5 live HTTP and 13 frontend tests. See [12 shared-session scenarios](MultiUser/Run_2026-12-23/results.json) and the [defect review](MultiUser/Defect_review.md). Earlier counts and issue states below describe the dated baseline.
+
 **Group 8** — Software Testing Course Project
 Document version: 1.2 | Date: 2026-11-19
 
