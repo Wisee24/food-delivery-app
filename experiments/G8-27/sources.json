@@ -1,0 +1,15 @@
+{
+  "frozen": "2026-12-18T20:42:16.686890+07:00",
+  "commit": "ac6d6c84e588b9f080059952dd41610fe59fa69a",
+  "source_hashes": {
+    "Lab1_BlackBoxTestCases.xlsx": "f553b9a1c6541c076d462a83adb61684c9720c8b99628b4ef67927eb109ea602",
+    "SRS.md": "db85b8bfa4a57135b61bc75060f663e8d52c709fe167e4cdf3c6bc0ebaf929c8",
+    "TestCases.md": "c7a488616134d3fa8d4536673023e2d6f30164354011905189c2ebaa71310d96"
+  },
+  "input_hashes": {
+    "catalog.json": "1f50e3b59dcc500e9c8c71ab87faed508d76a0015805d5873cb84f20f6f29844",
+    "cases.json": "0b2f8999bd2037ffd8cb652d7d0ddbbc75a800fa9bf858c2f2d128387e456fae",
+    "reference.json": "cc5d6da091a1bbba5a0bbff9e42c5c0d07f83e064c97d5473236eddfd4c0d06a"
+  },
+  "plan": "A = title only. B = title and expected output (primary). One stateless request per case and variant. Compare sets against existing Lab 1 RTM, without adjusting the key or selecting a run by performance. No independent human validation."
+}

@@ -1,0 +1,12 @@
+{
+  "model": "qwen3:1.7b",
+  "options": {
+    "temperature": 0,
+    "seed": 27,
+    "num_ctx": 2048,
+    "num_predict": 80
+  },
+  "think": false,
+  "stream": false,
+  "keep_alive": "2m"
+}

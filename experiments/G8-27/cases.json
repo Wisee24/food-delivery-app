@@ -1,0 +1,202 @@
+{
+  "TC-01": {
+    "title": "Register new user with valid fields",
+    "expected": "HTTP 200; returns username, name, surname, email, role=ROLE_CUSTOMER; no password exposed"
+  },
+  "TC-02": {
+    "title": "Register duplicate username",
+    "expected": "HTTP 409 Conflict; no duplicate saved"
+  },
+  "TC-03": {
+    "title": "Register with missing password",
+    "expected": "HTTP 400 validation error"
+  },
+  "TC-04": {
+    "title": "Login with valid credentials",
+    "expected": "HTTP 200; non-empty JWT token returned"
+  },
+  "TC-05": {
+    "title": "Login with wrong password",
+    "expected": "HTTP 401 Unauthorized"
+  },
+  "TC-06": {
+    "title": "Login with unknown username",
+    "expected": "HTTP 401 Unauthorized; no token"
+  },
+  "TC-07": {
+    "title": "Get existing user by username as ADMIN",
+    "expected": "HTTP 200; returns username, name, surname, email, role"
+  },
+  "TC-08": {
+    "title": "Get non-existing user by username as ADMIN",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-09": {
+    "title": "Get user by username as CUSTOMER",
+    "expected": "HTTP 403 Forbidden"
+  },
+  "TC-10": {
+    "title": "Get current authenticated user profile (/me)",
+    "expected": "HTTP 200; returns profile of token owner"
+  },
+  "TC-11": {
+    "title": "List all restaurants",
+    "expected": "HTTP 200; JSON array of {id, name, description}"
+  },
+  "TC-12": {
+    "title": "Get restaurant by existing id",
+    "expected": "HTTP 200; {id, name, description}"
+  },
+  "TC-13": {
+    "title": "Get restaurant by non-existing id",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-14": {
+    "title": "Add restaurant as OWNER (valid)",
+    "expected": "HTTP 200; created restaurant with generated id"
+  },
+  "TC-15": {
+    "title": "Add restaurant with empty name",
+    "expected": "HTTP 400 validation error"
+  },
+  "TC-16": {
+    "title": "Edit restaurant with valid id as OWNER",
+    "expected": "HTTP 200; updated restaurant persisted"
+  },
+  "TC-17": {
+    "title": "Edit restaurant with non-existing id",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-18": {
+    "title": "Delete restaurant with valid id as OWNER",
+    "expected": "HTTP 200; subsequent GET returns 404"
+  },
+  "TC-19": {
+    "title": "Delete restaurant with non-existing id",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-20": {
+    "title": "List all dishes",
+    "expected": "HTTP 200; JSON array with id, name, description, price, quantity, restaurantId"
+  },
+  "TC-21": {
+    "title": "Get dish by existing id",
+    "expected": "HTTP 200; dish JSON"
+  },
+  "TC-22": {
+    "title": "Get dish by non-existing id",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-23": {
+    "title": "Get dish details by existing id",
+    "expected": "HTTP 200; dish fields + nested restaurant object"
+  },
+  "TC-24": {
+    "title": "Get dish details by non-existing id",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-25": {
+    "title": "Add dish as OWNER (valid)",
+    "expected": "HTTP 200; created dish returned"
+  },
+  "TC-26": {
+    "title": "Add dish as OWNER with non-existing restaurantId",
+    "expected": "HTTP 404 Not Found (RestaurantNotFoundException)"
+  },
+  "TC-27": {
+    "title": "Edit dish with valid id as OWNER",
+    "expected": "HTTP 200; updated fields returned"
+  },
+  "TC-28": {
+    "title": "Edit dish with non-existing id as OWNER",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-29": {
+    "title": "Delete dish with valid id as OWNER",
+    "expected": "HTTP 200; subsequent GET returns 404"
+  },
+  "TC-30": {
+    "title": "Delete dish with non-existing id as OWNER",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-31": {
+    "title": "Add in-stock dish (qty > 1) to pending order",
+    "expected": "HTTP 200; dish added, stock decremented by 1, status PENDING"
+  },
+  "TC-32": {
+    "title": "Boundary: add dish with quantity == 1, then add again",
+    "expected": "1st call: HTTP 200, stock becomes 0; 2nd call: HTTP 400 / DishOutOfStockException"
+  },
+  "TC-33": {
+    "title": "Add out-of-stock dish (quantity == 0)",
+    "expected": "DishOutOfStockException (4xx); order unchanged"
+  },
+  "TC-34": {
+    "title": "Add non-existing dish to order",
+    "expected": "HTTP 404 (DishNotFoundException)"
+  },
+  "TC-35": {
+    "title": "Add same dish twice to pending order",
+    "expected": "Two units represented and stock decreased by 2; merged-line semantics not specified"
+  },
+  "TC-36": {
+    "title": "Remove dish present in pending order",
+    "expected": "HTTP 200; dish removed, stock incremented by 1"
+  },
+  "TC-37": {
+    "title": "Remove dish not present in pending order",
+    "expected": "Rejected (4xx) or no stock change"
+  },
+  "TC-38": {
+    "title": "Remove non-existing dish from order",
+    "expected": "HTTP 404 (DishNotFoundException)"
+  },
+  "TC-39": {
+    "title": "Get or create pending order",
+    "expected": "HTTP 200; creates empty PENDING order; idempotent on repeat"
+  },
+  "TC-40": {
+    "title": "Confirm pending order containing dishes",
+    "expected": "HTTP 200; status == CONFIRMED"
+  },
+  "TC-41": {
+    "title": "Confirm empty pending order",
+    "expected": "EmptyOrderException (400); stays PENDING"
+  },
+  "TC-42": {
+    "title": "Confirm when no pending order exists",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-43": {
+    "title": "Cancel pending order containing dishes, including a repeated dish",
+    "expected": "HTTP 200; status == CANCELED; stock increases once per dish occurrence"
+  },
+  "TC-44": {
+    "title": "Cancel empty pending order",
+    "expected": "EmptyOrderException (400); stays PENDING"
+  },
+  "TC-45": {
+    "title": "Cancel when no pending order exists",
+    "expected": "HTTP 404 Not Found"
+  },
+  "TC-46": {
+    "title": "Unauthenticated request to protected endpoint",
+    "expected": "HTTP 401 Unauthorized"
+  },
+  "TC-47": {
+    "title": "Protected endpoint with invalid/expired/malformed JWT",
+    "expected": "HTTP 401 Unauthorized + JSON error body"
+  },
+  "TC-48": {
+    "title": "CUSTOMER attempts POST /api/dishes/add",
+    "expected": "HTTP 403 Forbidden"
+  },
+  "TC-49": {
+    "title": "CUSTOMER attempts POST /api/restaurants/add",
+    "expected": "HTTP 403 Forbidden"
+  },
+  "TC-50": {
+    "title": "OWNER accesses CUSTOMER order endpoint (GET /api/orders/pending)",
+    "expected": "HTTP 200 OK (OWNER implies CUSTOMER)"
+  }
+}
